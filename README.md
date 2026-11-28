@@ -47,6 +47,10 @@ The same board tracks development: Backlog → Up next → In progress → Shipp
 - Bidding starts left of the dealer, and the deal moves clockwise each hand.
 - Hook rule: the dealer bids last and can't make the bids total the number of cards dealt.
 - Made bid: 4 + bid. Missed bid: −4. All three numbers are editable in Settings.
+- Jokers (on by default; Settings → Jokers in the deck): the deck has both jokers. If a joker is turned up for trump, that hand is played No Trump. Tap "Turned up a joker?" on the hand card and the app marks the hand No Trump, on the scorecard and in the share picture too. The app can't see the cards, so it shows the trick rules for the current hand as a reminder:
+  - Trump hands: the jokers are the two highest trumps.
+  - No Trump hands: a joker is the highest card of the suit led. Whoever leads a joker calls the suit.
+  - In both: a second joker played in the same trick beats the first.
 
 ## Rebuilding the video
 

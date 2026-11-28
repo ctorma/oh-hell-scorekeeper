@@ -122,6 +122,10 @@ h2{font-size:24px}
 .hand .big small{display:block;font-size:14px;font-family:var(--f-body);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
 .hand .kind{font-family:var(--f-display);font-weight:800;font-size:28px;display:flex;align-items:center;gap:8px}
 .hand .meta{font-size:16px;color:var(--ink-soft)}
+.jrule{margin:8px 2px 0;font-size:15px;line-height:1.35;color:var(--on-felt-soft)}
+.jrule b{color:var(--on-felt)}
+.joker-btn{min-height:48px;font-size:17px;margin-top:10px}
+.jtag{font-family:var(--f-body);font-size:13px;font-weight:700;background:#fff;color:var(--nt);border-radius:6px;padding:3px 8px;letter-spacing:.02em}
 .hand .flip{font-family:var(--f-body);font-size:14px;font-weight:700;color:var(--ink-soft);background:var(--card-2);border-radius:6px;padding:3px 8px;letter-spacing:.02em}
 .hand .meta b{color:var(--ink)}
 .hand .corner{position:absolute;right:12px;top:8px;font-size:22px;color:var(--suit-red);opacity:.8}
@@ -295,7 +299,7 @@ const DEFAULT_SCHEDULE = [
   [7,'nt'],[7,'trump'],[6,'trump'],[5,'trump'],[4,'trump'],[3,'trump'],[2,'trump'],[1,'trump'],
   [7,'nt'],[1,'blind']
 ].map(([cards,type]) => ({cards,type}));
-const DEFAULT_SETTINGS = {bonus:4, perTrick:1, penalty:4, hook:true, schedule:DEFAULT_SCHEDULE};
+const DEFAULT_SETTINGS = {bonus:4, perTrick:1, penalty:4, hook:true, jokers:true, schedule:DEFAULT_SCHEDULE};
 const TYPE_LABEL = {trump:'Trump', nt:'No Trump', blind:'Blind'};
 const LS_KEY = 'ohhell-scorer:v1';
 const VIDEO_URL = 'media/how-to-play.mp4';
@@ -414,21 +418,40 @@ const ui = {view: game() ? 'play' : 'home', draft: {names:[], firstDealer:0}, na
 function go(view, extra){ Object.assign(ui, {view, err:'', editSeat:null, confirmNew:false}, extra || {}); render(); window.scrollTo(0,0); }
 
 /* ---------- rendering helpers ---------- */
+// Jokers: two in the deck. A joker turned up for trump makes that hand No Trump.
+// Games started before this setting existed are treated as using jokers.
+const jokersOn = g => !g.rules || g.rules.jokers !== false;
+const jokerNT = (g, h) => jokersOn(g) && g.schedule[h].type !== 'nt' && !!(g.hands[h] && g.hands[h].jokerNT);
+const isNT = (g, h) => g.schedule[h].type === 'nt' || jokerNT(g, h);
+const cardType = (g, h) => g.schedule[h].type === 'trump' && jokerNT(g, h) ? 'nt' : g.schedule[h].type;
+function shortType(g, h){
+  const t = g.schedule[h].type;
+  if (jokerNT(g, h)) return t === 'blind' ? 'Blind · NT' : 'NT · joker';
+  return TYPE_LABEL[t];
+}
+function jokerRule(g, h){
+  if (!jokersOn(g)) return '';
+  return isNT(g, h)
+    ? '<b>Jokers:</b> a joker is the highest card of the suit led. Lead one and you call the suit. A second joker beats the first.'
+    : '<b>Jokers:</b> the two highest trumps. A second joker beats the first in the same trick.';
+}
 function handCard(g, h, pulse){
-  const s = g.schedule[h], d = dealerOf(g,h);
+  const s = g.schedule[h], d = dealerOf(g,h), jnt = jokerNT(g,h);
   const order = bidOrder(g,h).map(p => esc(g.players[p].name));
   const kind = s.type === 'nt'
     ? `<span class="nt-ribbon">NO TRUMP</span>`
-    : s.type === 'blind' ? `Blind <span aria-hidden="true">◐</span>` : `Trump <span class="flip">flip a card for the suit</span>`;
-  const corner = s.type === 'nt' ? `<span class="struck">♠♥♦♣</span>` : s.type === 'blind' ? '★' : '';
-  return `<section class="hand ${s.type} ${pulse ? 'pulse' : ''}" aria-label="Hand ${h+1}">
+    : s.type === 'blind'
+      ? `Blind <span aria-hidden="true">◐</span>${jnt ? ' <span class="jtag">NO TRUMP · joker</span>' : ''}`
+      : jnt ? `<span class="nt-ribbon">NO TRUMP</span> <span class="jtag">joker turned up</span>` : `Trump <span class="flip">flip a card for the suit</span>`;
+  const corner = jnt ? '' : s.type === 'nt' ? `<span class="struck">♠♥♦♣</span>` : s.type === 'blind' ? '★' : '';
+  return `<section class="hand ${cardType(g,h)} ${pulse ? 'pulse' : ''}" aria-label="Hand ${h+1}">
     <div class="corner" aria-hidden="true">${corner}</div>
     <div class="big">${s.cards}<small>card${s.cards>1?'s':''}</small></div>
     <div class="kind">${kind}</div>
     <div class="meta">Hand <b>${h+1}</b> of ${g.schedule.length} · <b>${esc(g.players[d].name)}</b> deals</div>
     <div class="meta">Bids: ${order.join(' → ')}</div>
   </section>
-  <div class="pips" aria-hidden="true">${g.schedule.map((x,i) => `<span class="pip ${x.type} ${i < h || (g.hands[i] && g.hands[i].done && i!==h) ? 'done' : ''} ${i===h?'cur':''}"></span>`).join('')}</div>`;
+  <div class="pips" aria-hidden="true">${g.schedule.map((x,i) => `<span class="pip ${isNT(g,i) && x.type !== 'blind' ? 'nt' : x.type} ${i < h || (g.hands[i] && g.hands[i].done && i!==h) ? 'done' : ''} ${i===h?'cur':''}"></span>`).join('')}</div>`;
 }
 function board(g, opts = {}){
   const r = ranking(g); const top = r[0].total; const anyScore = g.hands.some(H => H && H.done);
@@ -534,7 +557,16 @@ function viewPlay(){
   }
   return `${board(g)}
     <div class="topbar" style="margin-bottom:6px"><button class="back" data-a="home" aria-label="Home">⌂</button><span class="spacer"></span>${VIDEO_URL ? `<button class="icon-q" data-a="video" aria-label="How to play video">?</button>` : ''}<button class="btn btn-ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-a="scorecard">Scorecard</button></div>
-    ${handCard(g, h, ui.pulse === h)}${steps}${body}`;
+    ${handCard(g, h, ui.pulse === h)}${jokerControls(g, h)}${steps}${body}`;
+}
+function jokerControls(g, h){
+  if (!jokersOn(g)) return '';
+  const s = g.schedule[h];
+  const canFlip = s.type !== 'nt' && g.phase !== 'result';
+  const btn = !canFlip ? '' : jokerNT(g,h)
+    ? `<button class="link" data-a="joker-nt">Not a joker after all? Back to ${s.type === 'blind' ? 'Blind with trump' : 'Trump'}</button>`
+    : `<button class="btn btn-ghost btn-block joker-btn" data-a="joker-nt">Turned up a joker? Play No Trump</button>`;
+  return `${btn}<p class="jrule">${jokerRule(g,h)}</p>`;
 }
 function activeBidder(g){
   const h = g.cur, H = g.hands[h];
@@ -590,8 +622,8 @@ function scorecardTable(g, editable){
       return `<td><span class="pts ${made?'made':'miss'}">${made?'✓':'✗'} ${fmtPts(v)}</span><span class="bt">${H.bids[p]} bid · ${H.tricks[p]} took</span><span class="run" style="display:block">= ${tot[p]}</span></td>`;
     }).join('');
     const tap = editable && done;
-    return `<tr class="${s.type} ${!done && !cur ? 'future' : ''} ${cur ? 'cur' : ''} ${tap?'tap':''}" ${tap?`data-a="edit-hand" data-h="${h}" tabindex="0" role="button" aria-label="Edit hand ${h+1}"`:''}>
-      <th class="hc" scope="row"><span class="hn">${h+1}</span> <span style="font-weight:700">· ${s.cards}</span><div class="ht">${TYPE_LABEL[s.type]}${tap?' ✎':''}</div></th>${cells}</tr>`;
+    return `<tr class="${cardType(g,h)} ${!done && !cur ? 'future' : ''} ${cur ? 'cur' : ''} ${tap?'tap':''}" ${tap?`data-a="edit-hand" data-h="${h}" tabindex="0" role="button" aria-label="Edit hand ${h+1}"`:''}>
+      <th class="hc" scope="row"><span class="hn">${h+1}</span> <span style="font-weight:700">· ${s.cards}</span><div class="ht">${shortType(g,h)}${tap?' ✎':''}</div></th>${cells}</tr>`;
   }).join('');
   const T = totals(g);
   return `<div class="sc-wrap" data-keep="sc"><table class="sc">
@@ -622,7 +654,7 @@ function statsPanel(g){
     <div class="label" style="margin-top:8px">Biggest single hand</div>
     <div class="stat-row"><span>${bestTxt}</span><b>${st.bestList.length ? fmtPts(st.best) : ''}</b></div>
     <div class="label" style="margin-top:8px">Hands where everyone missed</div>
-    <div class="stat-row"><span>${st.allMissed.length ? st.allMissed.map(h => `Hand ${h+1} (${g.schedule[h].cards}, ${TYPE_LABEL[g.schedule[h].type]})`).join(', ') : 'None. Somebody always made it.'}</span><b>${st.allMissed.length}</b></div>
+    <div class="stat-row"><span>${st.allMissed.length ? st.allMissed.map(h => `Hand ${h+1} (${g.schedule[h].cards}, ${shortType(g,h)})`).join(', ') : 'None. Somebody always made it.'}</span><b>${st.allMissed.length}</b></div>
   </div>`;
 }
 function winnerBanner(g){
@@ -674,6 +706,12 @@ function viewSettings(){
       ${step('penalty','Missed-bid penalty',0,50)}
       <div class="set-row"><span class="t">Hook rule<div style="font-weight:400;font-size:14px;color:var(--ink-soft)">Bids can't total the cards dealt</div></span>
         <button class="toggle ${s.hook?'on':''}" data-a="set-hook" aria-pressed="${s.hook}">${s.hook?'On':'Off'}</button></div>
+      <div class="set-row"><span class="t">Jokers in the deck<div style="font-weight:400;font-size:14px;color:var(--ink-soft)">Two jokers. A joker turned up for trump makes that hand No Trump.</div></span>
+        <button class="toggle ${s.jokers !== false?'on':''}" data-a="set-jokers" aria-pressed="${s.jokers !== false}">${s.jokers !== false?'On':'Off'}</button></div>
+      ${s.jokers !== false ? `<div class="set-row" style="display:block;font-size:15px;line-height:1.4"><b>Joker rules</b><br>
+        Trump hands: the jokers are the two highest trumps.<br>
+        No Trump hands: a joker is the highest card of the suit led. If you lead a joker, you call the suit.<br>
+        Either way, a second joker played in the same trick beats the first.</div>` : ''}
       <div class="set-row"><span class="t" style="font-weight:400">Made bid of ${2} scores <b>${s.bonus + 2*s.perTrick}</b>. A miss scores <b>−${s.penalty}</b>.</span></div>
     </div>
     <div class="row"><span class="label" style="flex:1">Hand schedule · ${s.schedule.length} hands</span><button class="link" data-a="toggle-sched">${ui.showSched?'Hide':'Edit'}</button></div>
@@ -699,6 +737,7 @@ function overlayEdit(){
   return `<div class="scrim" data-a="edit-close-scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Edit hand ${h+1}">
     <div class="row"><h2 style="flex:1">Hand ${h+1} · ${s.cards} card${s.cards>1?'s':''} · ${TYPE_LABEL[s.type]}</h2><button class="icon-btn" data-a="edit-close" aria-label="Close">✕</button></div>
     <div class="stack" style="gap:10px;margin-top:10px">
+    ${jokersOn(g) && s.type !== 'nt' ? `<div class="row"><span style="flex:1;font-weight:700">Joker turned up (played No Trump)</span><button class="toggle ${e.jokerNT?'on':''}" data-a="e-joker" aria-pressed="${e.jokerNT}">${e.jokerNT?'Yes':'No'}</button></div>` : ''}
     ${bidOrder(g,h).map(p => `<div class="edit-p"><div class="row"><b style="flex:1;font-size:19px">${esc(g.players[p].name)}</b>${p===dealerOf(g,h)?'<span class="tag d" style="font-size:12px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--ink);color:var(--card)">DEALER</span>':''}</div>
       <div class="label">Bid</div><div class="tchips">${Array.from({length:s.cards+1},(_,k) => `<button class="tchip ${e.bids[p]===k?'sel':''}" data-a="e-bid" data-p="${p}" data-v="${k}">${k}</button>`).join('')}</div>
       <div class="label">Took</div><div class="tchips">${Array.from({length:s.cards+1},(_,k) => `<button class="tchip ${e.tricks[p]===k?'sel':''} ${e.bids[p]===k?'bidmark':''}" data-a="e-trick" data-p="${p}" data-v="${k}">${k}</button>`).join('')}</div>
@@ -761,7 +800,7 @@ function startGame(){
   const d = ui.draft; if (d.names.length < 2) return;
   const s = settings();
   const g = {id: uid(), startedAt: Date.now(), players: d.names.map(nm => ({name:nm})), firstDealer: d.firstDealer,
-    schedule: clone(s.schedule), rules: {bonus:s.bonus, perTrick:s.perTrick, penalty:s.penalty, hook:s.hook},
+    schedule: clone(s.schedule), rules: {bonus:s.bonus, perTrick:s.perTrick, penalty:s.penalty, hook:s.hook, jokers: s.jokers !== false},
     hands: [], cur: 0, phase: 'bid'};
   g.hands = g.schedule.map(() => null); g.hands[0] = newHand(g);
   const past = store.names.data || [];
@@ -830,7 +869,7 @@ const A = {
   again(){ const g = store.history[ui.endGame]; ui.draft = {names: g ? g.players.map(p => p.name) : [], firstDealer: 0}; go('setup'); },
   'edit-hand'(el){
     const g = ui.viewGame ? store.history[ui.viewGame] : game(); const h = +el.dataset.h; if (!g || !g.hands[h] || !g.hands[h].done) return;
-    ui.editHand = {game: g, h, bids: [...g.hands[h].bids], tricks: [...g.hands[h].tricks]}; render(); },
+    ui.editHand = {game: g, h, bids: [...g.hands[h].bids], tricks: [...g.hands[h].tricks], jokerNT: !!g.hands[h].jokerNT}; render(); },
   'edit-close'(){ ui.editHand = null; render(); },
   video(){ openVideo(); },
   'share-open'(el){ openShare(el.dataset.id); },
@@ -854,10 +893,14 @@ const A = {
     const e = ui.editHand, g = e.game, s = g.schedule[e.h];
     if (sum(e.tricks) !== s.cards || (g.rules.hook && sum(e.bids) === s.cards)) return;
     g.hands[e.h].bids = e.bids; g.hands[e.h].tricks = e.tricks;
+    if (jokersOn(g) && s.type !== 'nt') g.hands[e.h].jokerNT = !!e.jokerNT;
     if (g.finishedAt) putHistory(g); else saveGame(g);
     ui.editHand = null; render(); },
   'set-num'(el){ const s = clone(settings()); s[el.dataset.k] = Math.max(0, s[el.dataset.k] + +el.dataset.d); put('settings', s); render(); },
   'set-hook'(){ const s = clone(settings()); s.hook = !s.hook; put('settings', s); render(); },
+  'set-jokers'(){ const s = clone(settings()); s.jokers = s.jokers === false; put('settings', s); render(); },
+  'joker-nt'(){ const g = game(); if (!g || g.schedule[g.cur].type === 'nt') return; const H = g.hands[g.cur]; H.jokerNT = !H.jokerNT; saveGame(g); render(); },
+  'e-joker'(){ ui.editHand.jokerNT = !ui.editHand.jokerNT; render(); },
   'toggle-sched'(){ ui.showSched = !ui.showSched; render(); },
   'sch-cards'(el){ const s = clone(settings()); const x = s.schedule[+el.dataset.i]; x.cards = Math.min(13, Math.max(1, x.cards + +el.dataset.d)); put('settings', s); render(); },
   'sch-type'(el){ const s = clone(settings()); s.schedule[+el.dataset.i].type = el.dataset.v; put('settings', s); render(); },
@@ -992,10 +1035,10 @@ async function buildShareCard(g){
   g.players.forEach((p,i) => t(p.name, P + hc + cw*i + cw/2, y + 42, `700 26px ${BF}`, C.card, 'center', cw - 14));
   g.schedule.forEach((s,h) => {
     const ry = y + 64 + h*rowH;
-    if (s.type !== 'trump') { x.fillStyle = s.type === 'nt' ? C.ntbg : C.blbg; x.fillRect(P, ry, hc, rowH); }
+    if (cardType(g,h) !== 'trump') { x.fillStyle = cardType(g,h) === 'nt' ? C.ntbg : C.blbg; x.fillRect(P, ry, hc, rowH); }
     if (h) { x.fillStyle = C.line; x.fillRect(P, ry, IW, 1); }
     t(String(h+1), P + 22, ry + 36, `800 28px ${DF}`, C.ink);
-    t(s.type === 'trump' ? `${s.cards} card${s.cards > 1 ? 's' : ''}` : `${s.cards} · ${s.type === 'nt' ? 'NT' : 'Blind'}`, P + 66, ry + 35, `700 20px ${BF}`, s.type === 'nt' ? C.nt : s.type === 'blind' ? C.bl : C.soft, 'left', hc - 70);
+    t(jokerNT(g,h) ? `${s.cards} · ${s.type === 'blind' ? 'Blind' : 'NT'} (J)` : s.type === 'trump' ? `${s.cards} card${s.cards > 1 ? 's' : ''}` : `${s.cards} · ${s.type === 'nt' ? 'NT' : 'Blind'}`, P + 66, ry + 35, `700 ${jokerNT(g,h) ? 17 : 20}px ${BF}`, cardType(g,h) === 'nt' ? C.nt : s.type === 'blind' ? C.bl : C.soft, 'left', hc - 70);
     g.players.forEach((_,p) => {
       const v = pts(g,h,p); if (v == null) return;
       const made = g.hands[h].bids[p] === g.hands[h].tricks[p];
@@ -1008,7 +1051,8 @@ async function buildShareCard(g){
   t('Total', P + 22, ty + 46, `700 26px ${BF}`, C.ink);
   T.forEach((v,p) => t(String(v), P + hc + cw*p + cw/2, ty + 48, `800 34px ${DF}`, C.ink, 'center'));
   x.restore();
-  t('Kept with Oh Hell Scorekeeper', W/2, H - 44, `700 26px ${BF}`, C.onsoft, 'center');
+  const anyJ = g.schedule.some((_, h) => jokerNT(g, h));
+  t(anyJ ? '(J) = joker turned up, played No Trump · Kept with Oh Hell Scorekeeper' : 'Kept with Oh Hell Scorekeeper', W/2, H - 44, `700 ${anyJ ? 22 : 26}px ${BF}`, C.onsoft, 'center', W - 2*P);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   return {blob, url: c.toDataURL('image/png')};
 }
@@ -1150,7 +1194,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.11.16';
+const APP_VERSION = '2026.11.28';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
