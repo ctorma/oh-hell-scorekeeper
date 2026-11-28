@@ -7,14 +7,17 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 VID = os.path.join(HERE, '..', 'video')
 SR = 44100
-BASE_D = [3.6, 6.2, 6.4, 6.6, 6.4, 4.6, 6.2, 6.2, 5.8, 5.8, 5.6, 6.8, 5.8, 6.4, 3.6]
+# Scene order comes from lines.json; BASE_D is each scene's minimum length, in that order.
+IDS = [l['id'] for l in json.load(open(os.path.join(HERE, 'lines.json')))]
+BASE_D = [3.6, 6.2, 6.4, 6.6, 6.4, 6.6, 4.6, 6.2, 6.2, 5.8, 5.8, 5.8, 5.6, 6.8, 5.8, 6.4, 3.6]
+assert len(IDS) == len(BASE_D), (len(IDS), len(BASE_D))
 LEAD, TAIL = 0.45, 0.6
 
 # ---- voice ----
 vo = []
-for i in range(15):
-    src = os.path.join(HERE, 'vo', f's{i+1:02d}.wav')
-    dst = os.path.join(HERE, 'vo', f's{i+1:02d}_44.wav')
+for sid in IDS:
+    src = os.path.join(HERE, 'vo', f'{sid}.wav')
+    dst = os.path.join(HERE, 'vo', f'{sid}_44.wav')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-ar', str(SR), '-ac', '1', dst], check=True)
     a, _ = sf.read(dst, dtype='float32')
     vo.append(a)

@@ -53,6 +53,7 @@ function phoneScene(o){
     const ph=root.querySelector('#ph'); const r=win(lt,.15,.85); ph.style.transform=`translateY(${(1-r)*120}px)`; ph.style.opacity=r;
     let v=o.view?o.view(lt):{x:0,y:0,s:1};
     const im=root.querySelector('#im'); im.style.transform=`scale(${K*v.s}) translate(${-v.x}px,${-v.y}px)`;
+    if(o.swap){const want=`shots/${lt>=o.swap.at?o.swap.img:o.img}.png`;if(im.getAttribute('src')!==want)im.setAttribute('src',want);}
     const map=(x,y)=>[(x-v.x)*K*v.s,(y-v.y)*K*v.s];
     let ov='';
     (o.hl||[]).forEach(h=>{const a=win(lt,h.at,h.at+.4)*(h.until?1-win(lt,h.until,h.until+.3):1);if(a<=0)return;const [x,y]=map(h.x-4,h.y-4);ov+=`<div class="hl" style="left:${x}px;top:${y}px;width:${(h.w+8)*K*v.s}px;height:${(h.h+8)*K*v.s}px;opacity:${a}"></div>`;});
@@ -98,6 +99,12 @@ S.push({d:6.4, html:caption('The hook','The bids can never add up','The dealer b
     <div class="eq" id="e4" style="top:1100px;font-size:28px;color:var(--on-soft);font-family:var(--fb);font-weight:700">1 + 0 + 2 + 1 + 1 would equal 5</div>`,
   update(lt,r){animIn(r,lt);['e1','e2','e3','e4'].forEach((id,i)=>{const x=win(lt,.9+i*.8,1.4+i*.8);const e=r.querySelector('#'+id);e.style.opacity=x;e.style.transform=`translateY(${(1-x)*20}px)`;});
     const q=r.querySelector('#q');q.style.transform=`scale(${1+.12*Math.sin(lt*7)*win(lt,1.7,2)})`;}});
+// 5b jokers
+S.push({d:6.6, html:caption('Jokers','Two jokers in the deck','If both land in the same trick, the second joker wins.')
+  +`<div class="ex" data-e="0" style="top:740px"><div class="l"><b>Trump hand</b><br><span style="color:var(--soft)">Jokers are the two highest trumps</span></div><div class="p m" style="font-size:34px">TOP</div></div>
+    <div class="ex" data-e="1" style="top:900px"><div class="l"><b>Joker turned up</b><br><span style="color:var(--soft)">That hand is played No Trump</span></div><div class="p" style="background:#e1e1f7;color:var(--nt);font-size:34px">NT</div></div>
+    <div class="ex" data-e="2" style="top:1060px"><div class="l"><b>No Trump hand</b><br><span style="color:var(--soft)">Highest card of the suit led. Lead it and you call the suit.</span></div><div class="p" style="background:var(--card2);color:var(--ink);font-size:34px">♠?</div></div>`,
+  update(lt,r){animIn(r,lt);r.querySelectorAll('.ex').forEach(e=>{const i=+e.dataset.e;const x=win(lt,1+i*1.2,1.5+i*1.2);e.style.opacity=x;e.style.transform=`translateX(${(1-x)*-80}px)`;});}});
 // App scenes
 S.push(phoneScene({d:4.6,img:'home',k:'The app',t:'One phone for the table',b:'Start a new game or resume one. Every tap saves.'}));
 S.push(phoneScene({d:6.2,img:'setup',k:'Set up',t:'Players in seat order',b:'Type a name or tap someone from past games. Then pick who deals first.',
@@ -106,10 +113,12 @@ S.push(phoneScene({d:6.2,img:'bid',k:'Bidding',t:'Pass the phone to bid',b:'Bids
   hl:[{x:16,y:598,w:358,h:76,at:1.6,until:3.8}], taps:[tapb('bid','two',4.4)]}));
 S.push(phoneScene({d:5.8,img:'hook',k:'The hook, handled',t:'Illegal bids are blocked',b:'When the dealer bids, the forbidden number is greyed out and labeled.',
     hl:[hlb('hook','forb',2.4),hlb('hook','hook',3.4)]}));
+S.push(phoneScene({d:5.8,img:'jokerbtn',k:'Joker turned up?',t:'One tap makes it No Trump',b:'The joker rule for each hand sits right under the card.',
+  taps:[tapb('jokerbtn','btn',1.8)], swap:{at:2.2,img:'jokernt'}, hl:[hlb('jokernt','rule',3.2)]}));
 S.push(phoneScene({d:5.8,img:'tricks',k:'After the hand',t:'Tap the tricks taken',b:'Scoring unlocks once the tricks add up to the cards dealt.',
-  taps:[{x:112,y:564,at:1.6}], hl:[hlb('tricks','status',3)]}));
+  taps:[tapb('tricks','first',1.6)], hl:[hlb('tricks','status',3)]}));
 S.push(phoneScene({d:5.6,img:'result',k:'Score',t:'Points land instantly',b:'✓ for made, ✗ for missed. The leader wears the crown.',
-  hl:[{x:16,y:300+168,w:358,h:300,at:1.4,until:3.2},hlb('result','board',3.4)]}));
+  hl:[hlb('result','rows',1.4,3.2),hlb('result','board',3.4)]}));
 // special hands: two phones
 S.push({d:6.8, html:caption('Heads up','Special hands stand out','No Trump hands get a striped card. The Blind hand opens with a fanfare: card to your forehead, no peeking.')
   +`<div class="phone" id="p1" style="left:62px;top:560px;width:280px;height:606px;border-radius:28px"><img src="shots/nt.png" style="width:390px;transform:scale(${280/390})"></div>

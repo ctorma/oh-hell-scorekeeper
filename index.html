@@ -484,7 +484,7 @@ function viewHome(){
   }
   return `<div class="stack">
     <div class="hero"><div class="suits" aria-hidden="true">♠<b>♥</b><b>♦</b>♣</div><h1>Oh Hell</h1><p>The scorecard for card night. Pass the phone, tap the bids, count the tricks.</p></div>
-    ${VIDEO_URL ? `<button class="howto" data-a="video"><span class="thumb" style="background-image:url('${POSTER_URL}')" aria-hidden="true"></span><span><b>How to play</b><span>The rules and the app in about 2½ minutes, with sound. Plays right here.</span></span></button>` : ''}
+    ${VIDEO_URL ? `<button class="howto" data-a="video"><span class="thumb" style="background-image:url('${POSTER_URL}')" aria-hidden="true"></span><span><b>How to play</b><span>The rules, the jokers and the app in about 3 minutes, with sound. Plays right here.</span></span></button>` : ''}
     ${resume}
     ${ui.confirmNew ? `<div class="confirm"><b>Start over?</b><span>The game in progress will be dropped. It won't be saved to history.</span>
       <div class="row"><button class="btn btn-danger" data-a="new-confirm">Start a new game</button><button class="btn btn-ghost" style="color:var(--ink);border-color:#d8b0aa" data-a="new-cancel">Keep playing</button></div></div>`

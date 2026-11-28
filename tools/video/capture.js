@@ -73,11 +73,16 @@ function storeWith(current, extra = {}){
 
   // Tricks partly entered
   const gT = gameUpTo(4); gT.hands[4].bids = [1,0,2,1,2]; gT.hands[4].tricks = [1,0,1,null,null]; gT.phase = 'tricks';
-  await shot('tricks', storeWith(gT), null, {box:{chip:'.prow:nth-child(4) .tchip[data-v="1"]', status:'.status'}});
+  await shot('tricks', storeWith(gT), null, {box:{first:'.prow:first-child .tchip[data-v="1"]', status:'.status'}});
 
   // Result
   const gR = gameUpTo(4); gR.hands[4] = {bids:[1,0,2,1,2], tricks:[1,0,1,1,2], done:true}; gR.phase = 'result';
-  await shot('result', storeWith(gR), null, {box:{board:'.board', next:'[data-a=next]'}});
+  await shot('result', storeWith(gR), null, {box:{board:'.board', next:'[data-a=next]', rows:'.plist'}});
+
+  // Joker turned up on a trump hand: before and after the tap
+  await shot('jokerbtn', storeWith(gameUpTo(2)), null, {box:{btn:'[data-a=joker-nt]'}});
+  const gJ = gameUpTo(2); gJ.hands[2].jokerNT = true;
+  await shot('jokernt', storeWith(gJ), null, {box:{rule:'.jrule'}});
 
   // No trump hand
   await shot('nt', storeWith(gameUpTo(7)), null, {box:{hand:'.hand'}});
