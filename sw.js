@@ -1,7 +1,7 @@
 // Offline support. The page itself is fetched fresh when there's a connection
 // and served from the cache when there isn't. Static files come from the cache.
 // The video streams from the network and isn't cached.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = 'oh-hell-' + VERSION;
 const SHELL = [
   './',

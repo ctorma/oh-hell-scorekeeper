@@ -549,12 +549,11 @@ function viewPlay(){
     }).join('')}</div>
     <div style="margin-top:10px"><button class="link" data-a="back-bids">‹ Change bids</button></div>`;
   } else {
-    const allMiss = g.players.every((_,p) => H.bids[p] !== H.tricks[p]);
-    body = `${allMiss ? `<div class="panel" style="text-align:center;font-weight:700">Everybody missed. Oh hell indeed.</div>` : ''}
-    <div class="plist" style="margin-top:8px">${bidOrder(g,h).map(p => `<div class="prow"><div class="top"><span class="pn">${esc(g.players[p].name)}</span>
-      <span class="tag">bid ${H.bids[p]} · took ${H.tricks[p]}</span>${resultBadge(g,h,p)}</div></div>`).join('')}</div>
+    body = `${resultList(g, h)}
     <div style="margin-top:10px"><button class="link" data-a="back-tricks">‹ Fix tricks</button></div>`;
   }
+  if (g.phase === 'bid' && h > 0 && g.hands[h-1] && g.hands[h-1].done)
+    body = `<div style="margin:-2px 0 8px"><button class="link" data-a="lookback">‹ See hand ${h}'s results</button></div>` + body;
   return `${board(g)}
     <div class="topbar" style="margin-bottom:6px"><button class="back" data-a="home" aria-label="Home">⌂</button><span class="spacer"></span>${VIDEO_URL ? `<button class="icon-q" data-a="video" aria-label="How to play video">?</button>` : ''}<button class="btn btn-ghost" style="min-height:44px;font-size:16px;padding:0 14px" data-a="scorecard">Scorecard</button></div>
     ${handCard(g, h, ui.pulse === h)}${jokerControls(g, h)}${steps}${body}`;
@@ -567,6 +566,13 @@ function jokerControls(g, h){
     ? `<button class="link" data-a="joker-nt">Not a joker after all? Back to ${s.type === 'blind' ? 'Blind with trump' : 'Trump'}</button>`
     : `<button class="btn btn-ghost btn-block joker-btn" data-a="joker-nt">Turned up a joker? Play No Trump</button>`;
   return `${btn}<p class="jrule">${jokerRule(g,h)}</p>`;
+}
+function resultList(g, h){
+  const H = g.hands[h];
+  const allMiss = g.players.every((_,p) => H.bids[p] !== H.tricks[p]);
+  return `${allMiss ? `<div class="panel" style="text-align:center;font-weight:700">Everybody missed. Oh hell indeed.</div>` : ''}
+    <div class="plist" style="margin-top:8px">${bidOrder(g,h).map(p => `<div class="prow"><div class="top"><span class="pn">${esc(g.players[p].name)}</span>
+      <span class="tag">bid ${H.bids[p]} · took ${H.tricks[p]}</span>${resultBadge(g,h,p)}</div></div>`).join('')}</div>`;
 }
 function activeBidder(g){
   const h = g.cur, H = g.hands[h];
@@ -605,7 +611,10 @@ function dockPlay(){
     return `<div class="status">${msg}</div><button class="btn btn-primary btn-block" data-a="score" ${all && diff===0?'':'disabled'}>Score the hand</button>`;
   }
   const last = h === g.schedule.length - 1;
-  return `<button class="btn btn-primary btn-block" data-a="next">${last ? 'Finish the game ★' : `Next hand: ${g.schedule[h+1].cards} card${g.schedule[h+1].cards>1?'s':''}, ${TYPE_LABEL[g.schedule[h+1].type]} ▸`}</button>`;
+  const label = last ? 'Finish the game ★' : `Next hand: ${g.schedule[h+1].cards} card${g.schedule[h+1].cards>1?'s':''}, ${TYPE_LABEL[g.schedule[h+1].type]} ▸`;
+  const counting = autoOn() && !ui.autoPaused;
+  return `${counting ? `<div class="status"><span class="muted" style="font-size:15px">${last ? 'Final standings' : 'Next hand'} in <b id="auto-count">${RESULT_SECS}</b>s</span><span class="spacer"></span><button class="link" style="min-height:36px" data-a="auto-pause">Keep this up</button></div>` : ''}
+    <button class="btn btn-primary btn-block" data-a="next">${label}</button>`;
 }
 
 function scorecardTable(g, editable){
@@ -708,6 +717,8 @@ function viewSettings(){
         <button class="toggle ${s.hook?'on':''}" data-a="set-hook" aria-pressed="${s.hook}">${s.hook?'On':'Off'}</button></div>
       <div class="set-row"><span class="t">Jokers in the deck<div style="font-weight:400;font-size:14px;color:var(--ink-soft)">Two jokers. A joker turned up for trump makes that hand No Trump.</div></span>
         <button class="toggle ${s.jokers !== false?'on':''}" data-a="set-jokers" aria-pressed="${s.jokers !== false}">${s.jokers !== false?'On':'Off'}</button></div>
+      <div class="set-row"><span class="t">Move on by itself<div style="font-weight:400;font-size:14px;color:var(--ink-soft)">Goes to tricks once all bids are in, scores the hand once the tricks add up, and shows each hand's results for ${RESULT_SECS} seconds.</div></span>
+        <button class="toggle ${s.autoAdvance !== false?'on':''}" data-a="set-auto" aria-pressed="${s.autoAdvance !== false}">${s.autoAdvance !== false?'On':'Off'}</button></div>
       ${s.jokers !== false ? `<div class="set-row" style="display:block;font-size:15px;line-height:1.4"><b>Joker rules</b><br>
         Trump hands: the jokers are the two highest trumps.<br>
         No Trump hands: a joker is the highest card of the suit led. If you lead a joker, you call the suit.<br>
@@ -779,11 +790,55 @@ function render(){
   } else if (ui.view === 'end') dock = `<button class="btn btn-primary btn-block" data-a="again">Play again, same players</button>`;
   const dk = document.getElementById('dock');
   dk.innerHTML = dock ? `<div class="dock"><div class="dock-in">${dock}</div></div>` : '';
-  document.getElementById('overlay').innerHTML = overlayEdit() + overlayFanfare() + overlayShare();
+  document.getElementById('overlay').innerHTML = overlayEdit() + overlayFanfare() + overlayShare() + overlayLookback();
   if (ui.share && ui.share.showText) { const ta = document.getElementById('share-text'); if (ta && ui.share.selectText) { ui.share.selectText = false; ta.focus(); ta.select(); } }
   if (focusId && document.getElementById(focusId)) { const el = document.getElementById(focusId); el.focus(); if (el.setSelectionRange) { const L = el.value.length; el.setSelectionRange(L,L); } }
   if (ui.focus) { const el = document.getElementById(ui.focus); ui.focus = null; if (el) { el.focus(); if (el.select && el.id === 'rename-input') el.select(); } }
   ui.pulse = null;
+  autoSync();
+}
+
+/* ---------- moving on by itself ----------
+   Steps that need no input advance on their own: bids → tricks, tricks → score,
+   results → next hand (after RESULT_SECS), and the Blind hand's intro. */
+const AUTO_SHORT_MS = 1200, RESULT_SECS = 20, LOOKBACK_SECS = 20, FANFARE_SECS = 7;
+const autoOn = () => settings().autoAdvance !== false;
+let autoT = null, autoKey = '', autoAt = 0;
+function autoClear(){ clearTimeout(autoT); autoT = null; autoKey = ''; }
+function autoPlan(){
+  const g = game();
+  if (ui.view !== 'play' || !g || !autoOn() || ui.editHand || ui.share || ui.lookback || document.getElementById('vid')) return null;
+  const h = g.cur, H = g.hands[h], s = g.schedule[h], base = `${g.id}:${h}:${g.phase}`;
+  if (ui.autoHold === base) return null;
+  if (g.phase === 'bid' && s.type === 'blind' && !H.fanfare) return {key: base + ':fanfare', ms: FANFARE_SECS * 1000, run: () => A['fanfare-ok']()};
+  if (g.phase === 'bid' && ui.bidFocus == null && H.bids.every(v => v != null)) return {key: base + ':tricks', ms: AUTO_SHORT_MS, run: () => A['to-tricks']()};
+  if (g.phase === 'tricks' && H.tricks.every(v => v != null) && sum(H.tricks) === s.cards) return {key: base + ':score:' + H.tricks.join(','), ms: AUTO_SHORT_MS, run: () => A.score()};
+  if (g.phase === 'result' && !ui.autoPaused) return {key: base + ':next', ms: RESULT_SECS * 1000, run: () => A.next()};
+  return null;
+}
+function autoSync(){
+  const p = autoPlan();
+  if (!p) { autoClear(); return; }
+  if (p.key === autoKey) return;
+  autoClear();
+  autoKey = p.key; autoAt = Date.now() + p.ms;
+  autoT = setTimeout(() => { autoT = null; autoKey = ''; p.run(); }, p.ms);
+}
+setInterval(() => {
+  const left = t => String(Math.max(0, Math.ceil((t - Date.now()) / 1000)));
+  const c = document.getElementById('auto-count'); if (c && autoKey.endsWith(':next')) c.textContent = left(autoAt);
+  const l = document.getElementById('look-count'); if (l && ui.lookback) l.textContent = left(ui.lookback.until);
+}, 250);
+let lookT = null;
+function overlayLookback(){
+  const lb = ui.lookback, g = game();
+  if (!lb || !g || ui.view !== 'play' || !g.hands[lb.h]) return '';
+  const s = g.schedule[lb.h];
+  return `<div class="scrim" data-a="look-close-scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Hand ${lb.h+1} results">
+    <div class="row"><h2 style="flex:1">Hand ${lb.h+1} · ${s.cards} card${s.cards>1?'s':''} · ${shortType(g, lb.h)}</h2><button class="icon-btn" data-a="look-close" aria-label="Close">✕</button></div>
+    ${resultList(g, lb.h)}
+    <p class="share-hint" style="margin:10px 0 0">Closes in <b id="look-count">${LOOKBACK_SECS}</b>s</p>
+  </div></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -852,16 +907,16 @@ const A = {
     // A changed earlier bid can make the dealer's bid illegal: clear it so the dealer re-bids.
     const d = dealerOf(g,h);
     if (p !== d && H.bids[d] != null && forbiddenFor(g,h,d,H.bids) === H.bids[d]) H.bids[d] = null;
-    ui.bidFocus = null; saveGame(g); render();
+    ui.bidFocus = null; ui.autoHold = null; saveGame(g); render();
   },
-  'to-tricks'(){ const g = game(); g.phase = 'tricks'; saveGame(g); render(); window.scrollTo(0,0); },
-  'back-bids'(){ const g = game(); g.phase = 'bid'; ui.bidFocus = null; saveGame(g); render(); },
-  trick(el){ const g = game(); g.hands[g.cur].tricks[+el.dataset.p] = +el.dataset.v; saveGame(g); render(); },
+  'to-tricks'(){ const g = game(); if (!g || g.phase !== 'bid') return; g.phase = 'tricks'; ui.autoHold = null; saveGame(g); render(); window.scrollTo(0,0); },
+  'back-bids'(){ const g = game(); g.phase = 'bid'; ui.bidFocus = null; ui.autoHold = `${g.id}:${g.cur}:bid`; saveGame(g); render(); },
+  trick(el){ const g = game(); g.hands[g.cur].tricks[+el.dataset.p] = +el.dataset.v; ui.autoHold = null; saveGame(g); render(); },
   score(){ const g = game(), H = g.hands[g.cur];
     if (!H.tricks.every(v => v != null) || sum(H.tricks) !== g.schedule[g.cur].cards) return;
     H.done = true; g.phase = 'result'; saveGame(g); render(); window.scrollTo(0,0); },
-  'back-tricks'(){ const g = game(); g.hands[g.cur].done = false; g.phase = 'tricks'; saveGame(g); render(); },
-  next(){ const g = game();
+  'back-tricks'(){ const g = game(); g.hands[g.cur].done = false; g.phase = 'tricks'; ui.autoHold = `${g.id}:${g.cur}:tricks`; ui.autoPaused = false; saveGame(g); render(); },
+  next(){ const g = game(); if (!g || g.phase !== 'result') return; ui.autoPaused = false; ui.autoHold = null;
     if (g.cur >= g.schedule.length - 1) return finishGame(g);
     g.cur++; g.hands[g.cur] = g.hands[g.cur] || newHand(g); g.phase = 'bid'; ui.bidFocus = null; ui.pulse = g.cur;
     saveGame(g); render(); window.scrollTo(0,0); },
@@ -898,6 +953,12 @@ const A = {
     ui.editHand = null; render(); },
   'set-num'(el){ const s = clone(settings()); s[el.dataset.k] = Math.max(0, s[el.dataset.k] + +el.dataset.d); put('settings', s); render(); },
   'set-hook'(){ const s = clone(settings()); s.hook = !s.hook; put('settings', s); render(); },
+  'auto-pause'(){ ui.autoPaused = true; render(); },
+  'set-auto'(){ const s = clone(settings()); s.autoAdvance = s.autoAdvance === false; put('settings', s); render(); },
+  lookback(){ const g = game(); if (!g || g.cur < 1) return; ui.lookback = {h: g.cur - 1, until: Date.now() + LOOKBACK_SECS * 1000};
+    clearTimeout(lookT); lookT = setTimeout(() => { ui.lookback = null; render(); }, LOOKBACK_SECS * 1000); render(); },
+  'look-close'(){ clearTimeout(lookT); ui.lookback = null; render(); },
+  'look-close-scrim'(el, ev){ if (ev.target === el) A['look-close'](); },
   'set-jokers'(){ const s = clone(settings()); s.jokers = s.jokers === false; put('settings', s); render(); },
   'joker-nt'(){ const g = game(); if (!g || g.schedule[g.cur].type === 'nt') return; const H = g.hands[g.cur]; H.jokerNT = !H.jokerNT; saveGame(g); render(); },
   'e-joker'(){ ui.editHand.jokerNT = !ui.editHand.jokerNT; render(); },
@@ -935,6 +996,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.id === 'rename-input') { ev.preventDefault(); commitRename(); render(); }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('tr[data-a]')) { ev.preventDefault(); ev.target.click(); }
   if (ev.key === 'Escape' && document.getElementById('vid')) { closeVideo(); return; }
+  if (ev.key === 'Escape' && ui.lookback) { A['look-close'](); return; }
   if (ev.key === 'Escape' && ui.share) { ui.share = null; render(); return; }
   if (ev.key === 'Escape' && ui.editHand) { ui.editHand = null; render(); }
 });
@@ -1194,7 +1256,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.11.28';
+const APP_VERSION = '2026.11.29';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
@@ -1309,6 +1371,7 @@ function openVideo(){
   wrap.innerHTML = `<video controls playsinline autoplay preload="auto" poster="${POSTER_URL}" src="${VIDEO_URL}"></video>
     <button class="btn btn-primary close" id="vid-close">Close video</button>`;
   document.body.appendChild(wrap);
+  autoClear();
   wrap.querySelector('#vid-close').addEventListener('click', closeVideo);
   wrap.addEventListener('click', e => { if (e.target === wrap) closeVideo(); });
   const v = wrap.querySelector('video');
@@ -1319,6 +1382,7 @@ function closeVideo(){
   const w = document.getElementById('vid'); if (!w) return;
   const v = w.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
   w.remove();
+  autoSync();
 }
 
 let lock = null;
