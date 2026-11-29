@@ -431,6 +431,8 @@ function shortType(g, h){
 }
 function jokerRule(g, h){
   if (!jokersOn(g)) return '';
+  // The turned-up joker is out of play, so only one joker is left in the hand.
+  if (jokerNT(g, h)) return '<b>Joker:</b> the other joker is the highest card of the suit led. Lead it and you call the suit.';
   return isNT(g, h)
     ? '<b>Jokers:</b> a joker is the highest card of the suit led. Lead one and you call the suit. A second joker beats the first.'
     : '<b>Jokers:</b> the two highest trumps. A second joker beats the first in the same trick.';
@@ -722,7 +724,7 @@ function viewSettings(){
       ${s.jokers !== false ? `<div class="set-row" style="display:block;font-size:15px;line-height:1.4"><b>Joker rules</b><br>
         Trump hands: the jokers are the two highest trumps.<br>
         No Trump hands: a joker is the highest card of the suit led. If you lead a joker, you call the suit.<br>
-        Either way, a second joker played in the same trick beats the first.</div>` : ''}
+        A second joker played in the same trick beats the first. That can't happen when a joker was turned up for trump, because only one joker is left in play.</div>` : ''}
       <div class="set-row"><span class="t" style="font-weight:400">Made bid of ${2} scores <b>${s.bonus + 2*s.perTrick}</b>. A miss scores <b>−${s.penalty}</b>.</span></div>
     </div>
     <div class="row"><span class="label" style="flex:1">Hand schedule · ${s.schedule.length} hands</span><button class="link" data-a="toggle-sched">${ui.showSched?'Hide':'Edit'}</button></div>
@@ -1256,7 +1258,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.11.29';
+const APP_VERSION = '2026.11.29b';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
