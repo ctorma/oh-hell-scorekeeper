@@ -274,6 +274,8 @@ table.sc{color:var(--ink);border-collapse:separate;border-spacing:0;font-size:15
 .vid{position:fixed;inset:0;z-index:60;background:#06110c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 .vid video{display:block;max-width:100%;max-height:calc(100% - 64px);aspect-ratio:9/16;border-radius:16px;background:#000}
 .vid .close{min-height:52px;padding:0 26px}
+.btn-next{flex-direction:column;gap:0;min-height:64px;line-height:1.2}
+.btn-next .next-dealer{font-size:15px;font-weight:700;opacity:.8}
 .vid-pick{width:min(100%,480px);display:flex;flex-direction:column;gap:12px}
 .vid-pick h2{color:var(--on-felt);font-size:28px}
 .vid-pick .howto{background:var(--felt-deep)}
@@ -622,10 +624,11 @@ function dockPlay(){
     return `<div class="status">${msg}</div><button class="btn btn-primary btn-block" data-a="score" ${all && diff===0?'':'disabled'}>Score the hand</button>`;
   }
   const last = h === g.schedule.length - 1;
-  const label = last ? 'Finish the game ★' : `Next hand: ${g.schedule[h+1].cards} card${g.schedule[h+1].cards>1?'s':''}, ${TYPE_LABEL[g.schedule[h+1].type]} ▸`;
+  const label = last ? 'Finish the game ★'
+    : `<span>Next hand: ${g.schedule[h+1].cards} card${g.schedule[h+1].cards>1?'s':''}, ${TYPE_LABEL[g.schedule[h+1].type]} ▸</span><span class="next-dealer">${esc(g.players[dealerOf(g, h+1)].name)} deals</span>`;
   const counting = autoOn() && !ui.autoPaused;
   return `${counting ? `<div class="status"><span class="muted" style="font-size:15px">${last ? 'Final standings' : 'Next hand'} in <b id="auto-count">${RESULT_SECS}</b>s</span><span class="spacer"></span><button class="link" style="min-height:36px" data-a="auto-pause">Keep this up</button></div>` : ''}
-    <button class="btn btn-primary btn-block" data-a="next">${label}</button>`;
+    <button class="btn btn-primary btn-block ${last ? '' : 'btn-next'}" data-a="next">${label}</button>`;
 }
 
 function scorecardTable(g, editable){
@@ -1267,7 +1270,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.12';
+const APP_VERSION = '2026.12.12b';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
