@@ -12,7 +12,7 @@ It's a static site with no build step and no server. Everything is in `index.htm
 | `sw.js` | Service worker for offline play. Bump `VERSION` when the cached files change |
 | `manifest.webmanifest`, `icons/` | Lets phones install it to the home screen |
 | `fonts/` | Bricolage Grotesque and Atkinson Hyperlegible, self-hosted so the app works offline (SIL Open Font License) |
-| `media/` | The how-to-play video and its poster |
+| `media/` | The two how-to videos (rules, and using the app) and their thumbnails |
 | `api/feedback.js` | Files player feedback as Trello cards |
 | `vercel.json` | Cache headers |
 | `tools/` | Scripts that made the icons and the video (not part of the site) |
@@ -59,8 +59,4 @@ The same board tracks development: Backlog → Up next → In progress → Shipp
 1. `node tools/video/capture.js` captures app screens into `tools/video/shots/`.
 2. Voice model: the Kokoro q8 weights (npm package `kokoro-q8-shards`, concatenate the six parts into `tools/voice/kokoro-q8.onnx`) and voices from the `kokoro-js` npm package, packed into `tools/voice/voices.bin` as an `.npz` of `(510, 1, 256)` float32 arrays. These are git-ignored.
 3. `python tools/voice/say.py tools/voice/lines.json tools/voice/vo`, then `python tools/voice/mix.py` writes `durs.json` and `soundtrack.wav`.
-4. `node tools/video/render.js full`, then mux the audio:
-
-```bash
-ffmpeg -i tools/video/oh-hell-how-to.mp4 -i tools/video/soundtrack.wav -map 0:v -map 1:a -c:v copy -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 128k -shortest -movflags +faststart media/how-to-play.mp4
-```
+4. `node tools/video/render.js full`, then `python3 tools/video/split.py`. That cuts the render into the two in-app videos, `media/how-to-play-rules.mp4` (the rules and jokers, for new players) and `media/how-to-use-the-app.mp4` (for whoever keeps score), and makes their thumbnails. If the lengths change, update `len` in `VIDEOS` in `index.html`.

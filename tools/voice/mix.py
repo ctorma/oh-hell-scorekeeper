@@ -11,7 +11,7 @@ SR = 44100
 IDS = [l['id'] for l in json.load(open(os.path.join(HERE, 'lines.json')))]
 BASE_D = [3.6, 6.2, 6.4, 6.6, 6.4, 6.6, 4.6, 6.2, 6.2, 5.8, 5.8, 5.8, 5.6, 6.8, 5.8, 6.4, 3.6]
 assert len(IDS) == len(BASE_D), (len(IDS), len(BASE_D))
-LEAD, TAIL = 0.45, 0.6
+LEAD, TAIL = 0.8, 1.8   # a beat before each line, and time to take in the slide after it
 
 # ---- voice ----
 vo = []

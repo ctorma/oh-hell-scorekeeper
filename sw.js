@@ -1,7 +1,7 @@
 // Offline support. The page itself is fetched fresh when there's a connection
 // and served from the cache when there isn't. Static files come from the cache.
 // The video streams from the network and isn't cached.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'oh-hell-' + VERSION;
 const SHELL = [
   './',
@@ -13,7 +13,8 @@ const SHELL = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
-  'media/poster.jpg',
+  'media/poster-rules.jpg',
+  'media/poster-app.jpg',
 ];
 
 self.addEventListener('install', event => {
