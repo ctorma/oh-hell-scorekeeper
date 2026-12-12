@@ -38,6 +38,8 @@ img{max-width:100%}
 }
 *{box-sizing:border-box}
 html,body{min-height:100%}
+body{display:flex;flex-direction:column;min-height:calc(100vh - env(safe-area-inset-top,0px));min-height:calc(100dvh - env(safe-area-inset-top,0px))}
+#dock{position:sticky;bottom:0;z-index:20}
 body{background:var(--felt);color:var(--on-felt);font-family:var(--f-body);font-size:18px;line-height:1.35;
   background-image:radial-gradient(ellipse at 50% 0%, var(--felt) 0%, var(--felt-deep) 100%);background-attachment:fixed;
   -webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
@@ -45,7 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:disabled{cursor:not-allowed}
 :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
-#app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 180px}
+#app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px;flex:1 0 auto;width:100%;box-sizing:border-box}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.1}
 h2{font-size:24px}
 .muted{color:var(--on-felt-soft)}
@@ -155,7 +157,7 @@ h2{font-size:24px}
 
 /* player rows */
 .plist{display:flex;flex-direction:column;gap:8px}
-.prow{background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px solid transparent}
+.prow{scroll-margin-top:calc(var(--board-h,150px) + 12px);scroll-margin-bottom:12px;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;border:3px solid transparent}
 .prow.active{border-color:var(--brass);box-shadow:0 0 0 4px rgba(239,192,84,.25)}
 .prow .top{display:flex;align-items:center;gap:8px;min-height:40px}
 .prow .pn{font-weight:700;font-size:20px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
@@ -178,7 +180,7 @@ button.prow{text-align:left;width:100%}
 .res.miss{background:var(--miss-bg);color:var(--miss)}
 
 /* dock */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--felt-deep);border-top:2px solid var(--felt-line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -10px 24px rgba(0,0,0,.25)}
+.dock{background:var(--felt-deep);border-top:2px solid var(--felt-line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));box-shadow:0 -10px 24px rgba(0,0,0,.25)}
 .dock-in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
 .status{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;flex-wrap:wrap}
 .status .pill{background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px}
@@ -810,6 +812,25 @@ function render(){
   if (ui.focus) { const el = document.getElementById(ui.focus); ui.focus = null; if (el) { el.focus(); if (el.select && el.id === 'rename-input') el.select(); } }
   ui.pulse = null;
   autoSync();
+  requestAnimationFrame(revealNext);
+}
+// Scroll the player who needs to act next into view, once each time that changes.
+let revealKey = '';
+function revealNext(){
+  const g = game();
+  if (ui.view !== 'play' || !g) { revealKey = ''; return; }
+  const b = document.querySelector('.board');
+  if (b) document.documentElement.style.setProperty('--board-h', b.offsetHeight + 'px');
+  const el = g.phase === 'bid' ? document.querySelector('.prow.active')
+    : g.phase === 'tricks' ? [...document.querySelectorAll('.prow')].find(r => !r.querySelector('.tchip.sel')) : null;
+  const key = el ? `${g.id}:${g.cur}:${g.phase}:${[...el.parentNode.children].indexOf(el)}` : '';
+  if (!el || key === revealKey) { revealKey = key; return; }
+  revealKey = key;
+  const r = el.getBoundingClientRect(), dock = document.querySelector('.dock');
+  const bottomLimit = dock ? dock.getBoundingClientRect().top : innerHeight;
+  const topLimit = b ? b.getBoundingClientRect().bottom : 0;
+  if (r.bottom > bottomLimit - 8) window.scrollBy(0, r.bottom - bottomLimit + 16);
+  else if (r.top < topLimit) window.scrollBy(0, r.top - topLimit - 12);
 }
 
 /* ---------- moving on by itself ----------
@@ -1270,7 +1291,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.12b';
+const APP_VERSION = '2026.12.12c';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
