@@ -508,7 +508,7 @@ function viewHome(){
     ${ui.confirmNew ? `<div class="confirm"><b>Start over?</b><span>The game in progress will be dropped. It won't be saved to history.</span>
       <div class="row"><button class="btn btn-danger" data-a="new-confirm">Start a new game</button><button class="btn btn-ghost" style="color:var(--ink);border-color:#d8b0aa" data-a="new-cancel">Keep playing</button></div></div>`
       : `<button class="btn ${g ? 'btn-ghost' : 'btn-primary'} btn-block" data-a="new">New game</button>`}
-    <a class="btn btn-ghost btn-block online-link" href="/play/"><span>Play online<small>Family in other cities? Deal everyone in from their own phone.</small></span></a>
+    <a class="btn btn-ghost btn-block online-link" href="/play/"><span>Play online<small>Players in other cities? Deal everyone in from their own phone.</small></span></a>
     <div class="row" style="gap:8px">
       <button class="btn btn-ghost" style="flex:1" data-a="history">History${hist ? ` (${hist})` : ''}</button>
       <button class="btn btn-ghost" style="flex:1" data-a="settings">Settings</button>
