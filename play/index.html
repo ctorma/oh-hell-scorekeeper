@@ -239,6 +239,7 @@ const S = {
   name: saved.name || '', codeText: '', err: '', busy: false,
   room: null, view: null, record: null,
   conn: 'idle', sel: null, deadline: 0,
+  waiting: false,        // a move is on its way to the server; ignore taps until it answers
 };
 let ws = null, retry = 0, retryT = null, wantOpen = false;
 
@@ -277,7 +278,7 @@ function connect() {
   const sock = ws = new WebSocket(`${WS_SERVER}/api/games/${S.code}/ws?token=${seat.token}`);
   sock.onopen = () => {
     if (sock !== ws) return;
-    retry = 0; S.conn = 'open';
+    retry = 0; S.conn = 'open'; S.waiting = false;
     // Join (or rejoin) on every connect. For a player already seated this changes nothing.
     sock.send(JSON.stringify({t: 'join', name: seat.name || S.name}));
     render();
@@ -299,6 +300,14 @@ function send(msg) {
   if (!ws || ws.readyState !== 1) { toast('Not connected. Trying again…'); return; }
   ws.send(JSON.stringify(msg));
 }
+// Moves: one at a time, so a double tap on a slow connection doesn't send twice.
+function move(msg) {
+  if (S.waiting) return;
+  if (!ws || ws.readyState !== 1) { toast('Not connected. Trying again…'); return; }
+  S.waiting = true; render();
+  ws.send(JSON.stringify(msg));
+  setTimeout(() => { if (S.waiting) { S.waiting = false; render(); } }, 8000);
+}
 function gameGone() {
   delete saved.seats[S.code]; persist();
   disconnect();
@@ -309,6 +318,7 @@ function gameGone() {
 let lastTurnKey = '';
 function onMessage(m) {
   if (m.t === 'state') {
+    S.waiting = false;
     const prevHand = S.view && S.view.hand;
     S.room = m.room; S.view = m.view; S.record = m.record;
     S.deadline = m.room.nextHandAt ? Date.now() + (m.room.nextHandAt - m.room.now) : 0;
@@ -324,6 +334,7 @@ function onMessage(m) {
     document.title = mine ? '● Your turn · Oh Hell' : 'Play Oh Hell online';
     render();
   } else if (m.t === 'error') {
+    S.waiting = false; render();
     if (!S.room || S.room.you < 0) { disconnect(); delete saved.seats[S.code]; persist(); S.screen = 'join'; S.err = m.msg; loadInfo(); }
     else toast(m.msg);
   } else if (m.t === 'removed') {
@@ -566,6 +577,7 @@ function dock() {
   }
   if (!v) return '';
   const s = v.schedule[v.hand], mine = v.turn === me();
+  if (S.waiting && (v.phase === 'bid' || v.phase === 'play')) return `<div class="status">Sending…</div>`;
   if (v.phase === 'bid') {
     if (!mine) return `<div class="status">Waiting for ${esc(nameOf(v.turn))} to bid</div>`;
     const f = forbiddenBid({bids: v.bids, seat: me(), dealer: v.dealer, cards: s.cards, hook: v.rules.hook});
@@ -670,18 +682,19 @@ const A = {
     if (confirm(`Take ${S.room.players[i].name} out of the game?`)) send({t: 'remove', seat: i});
   },
   start() { send({t: 'start'}); },
-  bid(el) { send({t: 'bid', bid: +el.dataset.v}); },
+  bid(el) { move({t: 'bid', bid: +el.dataset.v}); },
   card(el) {
     const v = S.view, c = el.dataset.v;
+    if (S.waiting) return;
     if (!v || v.phase !== 'play' || v.turn !== me()) { toast(v && v.phase === 'bid' ? 'Bidding first. Cards come after.' : 'Not your turn yet.'); return; }
     if (!(v.legal || []).includes(c)) { toast(`You have to follow ${SUIT_NAMES[ledSuit(v.trick.plays, v.trump)]} if you can.`); return; }
     if (S.sel === c && !(isJoker(c) && !v.trick.plays.length && !v.trump)) { A.play(); return; }
     S.sel = c; render();
   },
-  play() { if (S.sel) send({t: 'play', card: S.sel}); },
-  call(el) { if (S.sel) send({t: 'play', card: S.sel, called: el.dataset.v}); },
-  blind() { send({t: 'play', index: 0}); },
-  next() { send({t: 'next'}); },
+  play() { if (S.sel) move({t: 'play', card: S.sel}); },
+  call(el) { if (S.sel) move({t: 'play', card: S.sel, called: el.dataset.v}); },
+  blind() { move({t: 'play', index: 0}); },
+  next() { move({t: 'next'}); },
   again() { send({t: 'again'}); },
 };
 
