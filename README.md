@@ -55,7 +55,7 @@ The tests cover each house ruling on jokers and play out full random games for 2
 
 ## Playing online
 
-`play/index.html` is the online table, at `ohhellscore.app/play`. Someone taps **Play online** on the home screen and starts a game, which gives a 4-letter code and a link like `ohhellscore.app/play/KRPK`. Everyone else opens the link and types their name. The host (whoever started it) sets the seat order and first dealer, then deals. Each phone shows only its own cards, and in the Blind hand everyone else's card but your own. A phone that drops off rejoins on its own when it comes back. A new phone can take an empty seat by typing the same name.
+`play/index.html` is the online table, at `ohhellscore.app/play`. Someone taps **Play online** on the home screen and starts a game, which gives a 4-letter code and a link like `ohhellscore.app/play/KRPK`. Everyone else opens the link and types their name. The host (whoever started it) sets the seat order and first dealer, then deals. Each phone shows only its own cards, and in the Blind hand everyone else's card but your own. A phone that drops off rejoins on its own when it comes back. Once the game has started, a new phone can take back an empty seat by typing the same name. In the lobby a name can't be used twice, so a locked phone's seat can't go to someone else with the same name.
 
 When a game ends, each phone saves it into the scorekeeper's History on that phone (same storage, same format), so the scorecard, stats and share picture work as they do for table games. The game-over screen links to it with `/?game=<id>`.
 

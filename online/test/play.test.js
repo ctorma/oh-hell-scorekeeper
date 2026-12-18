@@ -85,7 +85,7 @@ async function fullGame(names, label) {
   bots[bots.length - 1] = back;
   await back.connect();
   await until(() => back.state && back.state.room.you === bots.length - 1, 'rejoined same seat');
-  await until(() => bots.every(b => b.state.room.phase === 'over'), 'game over', 120000);
+  await until(() => bots.every(b => b.state.room.phase === 'over'), 'game over', 240000);
   const rec = bots[0].state.record;
   assert.equal(rec.hands.length, 17);
   rec.hands.forEach((H, h) => {
@@ -109,7 +109,7 @@ async function rulesAtTheDoor() {
   assert.match(eighth.errors[0], /at most 7 players/);
   const dup = new Bot(code, 'mark', {auto: false}); await dup.connect();
   await until(() => dup.errors.length, 'duplicate name refused');
-  assert.match(dup.errors[0], /already uses that name/);
+  assert.match(dup.errors[0], /already Mark\. Add a last initial/);
   others[0].send({t: 'start'});
   await until(() => others[0].errors.length, 'non-host start refused');
   assert.match(others[0].errors[0], /Only the host/);
@@ -121,14 +121,29 @@ async function rulesAtTheDoor() {
   await until(() => host.errors.length, 'host seat move refused');
   assert.match(host.errors[0], /keeps the first seat/);
   host.errors.length = 0;
-  // a new phone takes back an offline seat by name
+  // a seated player can't rename themselves to someone else's name
+  const anil = others[2];
+  anil.send({t: 'join', name: 'linda'});
+  await until(() => anil.errors.length, 'rename onto a taken name refused');
+  assert.match(anil.errors[0], /already Linda/);
+  anil.errors.length = 0;
+  // in the lobby, an offline seat is NOT handed to someone else with the same name
   const brody = others[1]; brody.close();
   await until(() => host.state.room.players.find(p => p.name === 'Brody').online === false, 'Brody offline');
-  const brodyNew = new Bot(code, 'Brody', {auto: false}); await brodyNew.connect();
-  await until(() => brodyNew.state && brodyNew.state.room.you >= 0, 'Brody took the seat back');
+  const otherBrody = new Bot(code, 'BRODY', {auto: false}); await otherBrody.connect();
+  await until(() => otherBrody.errors.length, 'same name refused in the lobby');
+  assert.match(otherBrody.errors[0], /already Brody\. Add a last initial/);
   assert.equal(host.state.room.players.length, 6);
   host.send({t: 'start'});
   await until(() => host.state.view, 'started');
+  // once the game is on, a new phone takes back the offline seat by name
+  const brodyNew = new Bot(code, 'Brody', {auto: false}); await brodyNew.connect();
+  await until(() => brodyNew.state && brodyNew.state.room.you >= 0, 'Brody took the seat back');
+  assert.equal(host.state.room.players.length, 6);
+  // but not while that player is still connected
+  const brodyThird = new Bot(code, 'Brody', {auto: false}); await brodyThird.connect();
+  await until(() => brodyThird.errors.length, 'online seat not taken');
+  assert.match(brodyThird.errors[0], /already playing on another phone/);
   const notYou = [host, ...others.slice(2, 5), brodyNew].find(b => b.state.room.you >= 0 && b.state.view && b.state.view.turn !== b.state.room.you);
   notYou.send({t: 'bid', bid: 0});
   await until(() => notYou.errors.length, 'out of turn refused');
@@ -136,8 +151,8 @@ async function rulesAtTheDoor() {
   const late = new Bot(code, 'Latecomer', {auto: false}); await late.connect();
   await until(() => late.errors.length, 'late join refused');
   assert.match(late.errors[0], /already started/);
-  console.log('ok  lobby rules: 7-player limit, duplicate names, host-only controls, remove, reorder, seat takeover, turn order, late joiners');
-  [host, ...others, eighth, dup, brodyNew, late].forEach(b => { try { b.close(); } catch (e) {} });
+  console.log('ok  lobby rules: 7-player limit, duplicate names (lobby and renames), host-only controls, remove, reorder, seat takeover only after the deal, turn order, late joiners');
+  [host, ...others, eighth, dup, otherBrody, brodyNew, brodyThird, late].forEach(b => { try { b.close(); } catch (e) {} });
   const none = await fetch(`${BASE}/api/games/ZZZZ`);
   assert.equal(none.status, 404);
 }

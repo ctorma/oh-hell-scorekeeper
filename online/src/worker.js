@@ -172,12 +172,22 @@ export class Room extends DurableObject {
       case 'join': {
         const name = cleanName(msg.name);
         if (!name) return 'Pick a name.';
-        if (seat >= 0) { if (r.phase === 'lobby') r.players[seat].name = name; return; }
         const same = r.players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+        const taken = `Someone here is already ${same >= 0 ? r.players[same].name : name}. Add a last initial or use a nickname.`;
+        if (seat >= 0) {
+          if (r.phase === 'lobby') {
+            if (same >= 0 && same !== seat) return taken;
+            r.players[seat].name = name;
+          }
+          return;
+        }
         if (same >= 0) {
-          // A player on a new phone (or after clearing the browser) takes back their seat by name,
-          // but only while that seat is offline.
-          if (this.isOnline(r.players[same].token)) return 'Someone at the table already uses that name.';
+          // In the lobby a name is never shared: a locked phone shows as offline, and its seat must
+          // not go to someone else who happens to have the same name.
+          if (r.phase === 'lobby') return taken;
+          // Once the game is on, a player on a new phone (or after clearing the browser) takes back
+          // their seat by typing the same name, but only while that seat is offline.
+          if (this.isOnline(r.players[same].token)) return `${r.players[same].name} is already playing on another phone.`;
           r.players[same].token = token;
           return;
         }
