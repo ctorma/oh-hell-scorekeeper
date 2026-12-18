@@ -53,6 +53,30 @@ cd lib && npm test
 
 The tests cover each house ruling on jokers and play out full random games for 2 to 7 players, checking every rule along the way.
 
+## Game server (online play)
+
+`online/` is the game server, a Cloudflare Worker at `https://oh-hell-online.ohhellscore.workers.dev`. Each game gets a 4-letter code and its own Durable Object (a tiny server that holds that one table). Phones connect over a WebSocket, send moves, and get back only their own view of the game. A game left alone for 3 days is deleted. Only the app's own web addresses may connect.
+
+- `POST /api/games` makes a new game and returns its code
+- `GET /api/games/CODE` says whether a game exists and who's seated
+- `GET /api/games/CODE/ws?token=...` is the live connection
+
+Run it on your computer, then play robot games against it:
+
+```bash
+cd online && npm install && npm run dev
+```
+
+```bash
+cd online && npm test
+```
+
+Deploy (needs a Cloudflare API token with Workers edit rights in `CLOUDFLARE_API_TOKEN`):
+
+```bash
+cd online && npx wrangler deploy
+```
+
 ## Rules the app enforces
 
 - 17 hands: 1 to 7 cards, a 7-card No Trump hand, 7 back down to 1, another 7-card No Trump hand, then a 1-card Blind hand. The schedule is editable in Settings.

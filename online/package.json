@@ -1,0 +1,14 @@
+{
+  "name": "oh-hell-online",
+  "private": true,
+  "type": "module",
+  "description": "Game server for online Oh Hell: one Cloudflare Durable Object room per game",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node test/play.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}
