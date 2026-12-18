@@ -1,0 +1,149 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+:root{--felt:#1d5641;--felt-deep:#123a2b;--line:#2c6c53;--card:#fbf5e6;--card2:#efe6cf;--ink:#1b1a16;--soft:#5b5546;--red:#c0352a;--brass:#efc054;--brass-ink:#3a2a05;--nt:#2f2f6e;--blind:#24131f;--blind2:#6e2b5f;--made:#17703f;--made-bg:#dcefdf;--miss:#b3261e;--miss-bg:#f8dcd8;--on:#f4efe1;--on-soft:#b9d3c4;
+--fd:"Bricolage Grotesque",system-ui,sans-serif;--fb:"Atkinson Hyperlegible",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:var(--felt-deep)}
+#stage{position:relative;width:720px;height:1280px;overflow:hidden;color:var(--on);font-family:var(--fb);
+  background:radial-gradient(ellipse at 50% 20%, #24654c 0%, var(--felt) 45%, var(--felt-deep) 100%)}
+.cap{position:absolute;left:56px;right:56px;top:78px}
+.kick{font-size:21px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.ttl{font-family:var(--fd);font-weight:800;font-size:54px;line-height:1.02;margin-top:12px;letter-spacing:-.01em;text-wrap:balance}
+.body{font-size:27px;line-height:1.35;margin-top:16px;color:var(--on-soft);max-width:600px}
+.phone{position:absolute;left:180px;top:448px;width:360px;height:779px;border-radius:34px;overflow:hidden;background:#000;
+  box-shadow:0 0 0 10px #0c0c0c,0 0 0 12px #3a3a3a,0 30px 60px rgba(0,0,0,.5)}
+.phone img{position:absolute;left:0;top:0;width:390px;transform-origin:0 0}
+.tap{position:absolute;width:0;height:0}
+.tap i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.hl{position:absolute;border:4px solid var(--brass);border-radius:14px;box-shadow:0 0 0 6px rgba(239,192,84,.3),0 0 30px rgba(239,192,84,.6)}
+.fade{position:absolute;inset:0;background:var(--felt-deep);pointer-events:none}
+.pc{position:absolute;width:128px;height:180px;border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 10px 24px rgba(0,0,0,.35);
+  font-family:var(--fd);font-weight:800;font-size:34px;padding:10px 12px;transform-origin:50% 120%}
+.pc .big{position:absolute;left:0;right:0;top:56px;text-align:center;font-size:64px}
+.pc.r{color:var(--red)}
+.bar{position:absolute;bottom:0;width:30px;border-radius:8px 8px 3px 3px;background:var(--card)}
+.blab{position:absolute;font-family:var(--fd);font-weight:800;font-size:20px;text-align:center;width:30px}
+.ex{position:absolute;left:56px;right:56px;border-radius:20px;background:var(--card);color:var(--ink);padding:22px 26px;display:flex;align-items:center;gap:18px;box-shadow:0 8px 0 rgba(0,0,0,.2)}
+.ex .l{flex:1;font-size:27px;line-height:1.3}
+.ex .l b{font-family:var(--fd)}
+.ex .p{font-family:var(--fd);font-weight:800;font-size:46px;border-radius:14px;padding:4px 16px}
+.ex .p.m{background:var(--made-bg);color:var(--made)}
+.ex .p.x{background:var(--miss-bg);color:var(--miss)}
+.eq{position:absolute;left:0;right:0;text-align:center;font-family:var(--fd);font-weight:800}
+.chipq{display:inline-block;min-width:74px;padding:6px 14px;border-radius:16px;background:var(--card);color:var(--ink);margin:0 4px}
+.chipq.no{background:#3b5c4d;color:#97b3a5;text-decoration:line-through}
+.chipq.dl{background:var(--brass);color:var(--brass-ink)}
+</style></head>
+<body><div id="stage"></div>
+<script>
+const W=720,H=1280,K=360/390;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const eo=x=>1-Math.pow(1-cl(x),3);
+const win=(t,a,b)=>eo((t-a)/(b-a));
+const lerp=(a,b,x)=>a+(b-a)*x;
+const BOX=window.BOXES||{};
+function caption(k,t,b){return `<div class="cap"><div class="kick" data-in="0">${k}</div><div class="ttl" data-in=".12">${t}</div>${b?`<div class="body" data-in=".3">${b}</div>`:''}</div>`}
+function animIn(root,lt){root.querySelectorAll('[data-in]').forEach(el=>{const d=+el.dataset.in;const x=win(lt,d,d+.6);el.style.opacity=x;el.style.transform=`translateY(${(1-x)*24}px)`;});}
+function phoneScene(o){
+  return {d:o.d, html: caption(o.k,o.t,o.b) + `<div class="phone" id="ph"><img id="im" src="shots/${o.img}.png"><div id="ov"></div></div>`,
+  update(lt,root){
+    animIn(root,lt);
+    const ph=root.querySelector('#ph'); const r=win(lt,.15,.85); ph.style.transform=`translateY(${(1-r)*120}px)`; ph.style.opacity=r;
+    let v=o.view?o.view(lt):{x:0,y:0,s:1};
+    const im=root.querySelector('#im'); im.style.transform=`scale(${K*v.s}) translate(${-v.x}px,${-v.y}px)`;
+    if(o.swap){const want=`shots/${lt>=o.swap.at?o.swap.img:o.img}.png`;if(im.getAttribute('src')!==want)im.setAttribute('src',want);}
+    const map=(x,y)=>[(x-v.x)*K*v.s,(y-v.y)*K*v.s];
+    let ov='';
+    (o.hl||[]).forEach(h=>{const a=win(lt,h.at,h.at+.4)*(h.until?1-win(lt,h.until,h.until+.3):1);if(a<=0)return;const [x,y]=map(h.x-4,h.y-4);ov+=`<div class="hl" style="left:${x}px;top:${y}px;width:${(h.w+8)*K*v.s}px;height:${(h.h+8)*K*v.s}px;opacity:${a}"></div>`;});
+    (o.taps||[]).forEach(tp=>{const dt=lt-tp.at;if(dt<-.3||dt>1.1)return;const [x,y]=map(tp.x,tp.y);const pre=cl((dt+.3)/.3);const rr=dt>0?40+dt*90:40;const ro=dt>0?cl(1-dt/1):pre;const dot=dt<.35?pre:cl(1-(dt-.35)/.4);
+      ov+=`<div class="tap" style="left:${x}px;top:${y}px"><i style="width:${rr*2}px;height:${rr*2}px;border:5px solid rgba(255,255,255,${.9*ro})"></i><i style="width:46px;height:46px;background:rgba(255,255,255,${.55*dot});box-shadow:0 0 0 3px rgba(0,0,0,${.25*dot})"></i></div>`;});
+    root.querySelector('#ov').innerHTML=ov;
+  }};
+}
+const B=(s,k)=>BOX[s]&&BOX[s][k]||{x:0,y:0,width:0,height:0};
+const hlb=(s,k,at,until)=>{const b=B(s,k);return {x:b.x,y:b.y,w:b.width,h:b.height,at,until}};
+const tapb=(s,k,at)=>{const b=B(s,k);return {x:b.x+b.width/2,y:b.y+b.height/2,at}};
+// "How to host a game online" scenes. Screens come from capture-host.js (shots-host/).
+const IMG=n=>`shots-host/${n}.png`;
+// A phone showing one screen at a time: swaps [{at, img}] change the screen, taps and highlights use
+// each screen's measured boxes.
+function hostPhone(o){
+  return {d:o.d, html: caption(o.k,o.t,o.b) + `<div class="phone" id="ph"><img id="im" src="${IMG(o.img)}"><div id="ov"></div></div>`,
+  update(lt,root){
+    animIn(root,lt);
+    const ph=root.querySelector('#ph'); const r=win(lt,.15,.85); ph.style.transform=`translateY(${(1-r)*120}px)`; ph.style.opacity=r;
+    const im=root.querySelector('#im'); im.style.transform=`scale(${K})`;
+    let cur=o.img; (o.swaps||[]).forEach(s=>{if(lt>=s.at)cur=s.img;});
+    if(im.getAttribute('src')!==IMG(cur))im.setAttribute('src',IMG(cur));
+    let ov='';
+    (o.hl||[]).forEach(h=>{const a=win(lt,h.at,h.at+.4)*(h.until?1-win(lt,h.until,h.until+.3):1);if(a<=0)return;
+      ov+=`<div class="hl" style="left:${(h.x-4)*K}px;top:${(h.y-4)*K}px;width:${(h.w+8)*K}px;height:${(h.h+8)*K}px;opacity:${a}"></div>`;});
+    (o.taps||[]).forEach(tp=>{ov+=tapHtml(tp,lt,K,0,0);});
+    root.querySelector('#ov').innerHTML=ov;
+  }};
+}
+function tapHtml(tp,lt,k,ox,oy){
+  const dt=lt-tp.at;if(dt<-.3||dt>1.1)return '';
+  const x=ox+tp.x*k,y=oy+tp.y*k;const pre=cl((dt+.3)/.3);const rr=dt>0?40+dt*90:40;const ro=dt>0?cl(1-dt/1):pre;const dot=dt<.35?pre:cl(1-(dt-.35)/.4);
+  return `<div class="tap" style="left:${x}px;top:${y}px"><i style="width:${rr*2}px;height:${rr*2}px;border:5px solid rgba(255,255,255,${.9*ro})"></i><i style="width:46px;height:46px;background:rgba(255,255,255,${.55*dot});box-shadow:0 0 0 3px rgba(0,0,0,${.25*dot})"></i></div>`;
+}
+const S=[];
+// title
+S.push({d:4.2, html:`<div style="position:absolute;left:0;right:0;top:380px;text-align:center">
+  <div id="su" style="font-size:72px;letter-spacing:22px;margin-left:22px"><span>♠</span><span style="color:#ff8a7d">♥</span><span style="color:#ff8a7d">♦</span><span>♣</span></div>
+  <div id="t1" style="font-family:var(--fd);font-weight:800;font-size:124px;letter-spacing:-.03em;line-height:1;margin-top:24px">Play online</div>
+  <div id="t2" style="font-size:36px;color:var(--on-soft);margin-top:26px">How to host a game of Oh Hell</div></div>`,
+  update(lt,r){[...r.querySelectorAll('#su span')].forEach((s,i)=>{const x=win(lt,.1+i*.12,.6+i*.12);s.style.display='inline-block';s.style.opacity=x;s.style.transform=`translateY(${(1-x)*-60}px) rotate(${(1-x)*40}deg)`});
+    const a=win(lt,.5,1.1);const t1=r.querySelector('#t1');t1.style.opacity=a;t1.style.transform=`scale(${.85+.15*a})`;const b=win(lt,1,1.6);const t2=r.querySelector('#t2');t2.style.opacity=b;t2.style.transform=`translateY(${(1-b)*20}px)`;}});
+// start
+S.push(hostPhone({d:5.2,img:'start',k:'Host a game',t:'Start from Play online',b:'Type your name, then tap Start a new game.',
+  taps:[tapb('start','create',3.4)]}));
+// invite: host's lobby and a guest joining, side by side
+{
+  const k=280/390, L={x:62,y:560}, Rr={x:378,y:560};
+  S.push({d:6.4, html:caption('Invite','Send everyone the link','They open it, type their name and take a seat.')
+    +`<div class="phone" id="p1" style="left:${L.x}px;top:${L.y}px;width:280px;height:606px;border-radius:28px"><img src="${IMG('lobby1')}" style="width:390px;transform-origin:0 0;transform:scale(${k})"><div id="o1"></div></div>
+      <div class="phone" id="p2" style="left:${Rr.x}px;top:${Rr.y}px;width:280px;height:606px;border-radius:28px"><img src="${IMG('join')}" style="width:390px;transform-origin:0 0;transform:scale(${k})"><div id="o2"></div></div>`,
+    update(lt,r){animIn(r,lt);const a=win(lt,.4,1.1),b=win(lt,2.6,3.3);const p1=r.querySelector('#p1'),p2=r.querySelector('#p2');
+      p1.style.opacity=a;p1.style.transform=`translateY(${(1-a)*100}px) rotate(${-3*a}deg)`;p2.style.opacity=b;p2.style.transform=`translateY(${(1-b)*100}px) rotate(${3*b}deg)`;
+      const cb=B('lobby1','code'),hl=win(lt,1.2,1.6)*(1-win(lt,2.4,2.7));
+      r.querySelector('#o1').innerHTML=(hl>0?`<div class="hl" style="left:${(cb.x-4)*k}px;top:${(cb.y-4)*k}px;width:${(cb.width+8)*k}px;height:${(cb.height+8)*k}px;opacity:${hl}"></div>`:'')+tapHtml(tapb('lobby1','share',2.2),lt,k,0,0);
+      r.querySelector('#o2').innerHTML=tapHtml(tapb('join','sit',4.4),lt,k,0,0);}});
+}
+// seats
+S.push(hostPhone({d:6.4,img:'lobbyA',k:'Seats',t:'Table order, then the first dealer',b:'The deal and the bidding go down the list. The ✕ takes someone out.',
+  taps:[tapb('lobbyA','down',2.2),tapb('lobbyB','dealer',4.2)], swaps:[{at:2.5,img:'lobbyB'},{at:4.5,img:'lobbyC'}]}));
+// deal
+S.push(hostPhone({d:5.6,img:'lobbyC',k:'Ready?',t:'Get on a call, then deal',b:'Every phone gets its own cards.',
+  hl:[hlb('lobbyC','deal',1.4,3.4)], taps:[tapb('lobbyC','deal',4.2)], swaps:[{at:4.5,img:'first'}]}));
+// playing
+S.push(hostPhone({d:7.4,img:'bid',k:'Playing',t:'Each phone shows what to do',b:'Cards you can’t play are grayed out. Tap a card, then tap it again to play it.',
+  taps:[tapb('bid','bid',2.0),tapb('follow','card',5.0),tapb('follow-sel','play',6.4)], swaps:[{at:2.4,img:'follow'},{at:5.3,img:'follow-sel'}],
+  hl:[hlb('follow','hand',3.0,4.6)]}));
+// jokers
+S.push(hostPhone({d:5.2,img:'joker',k:'Jokers',t:'Lead a joker, call the suit',b:'In No Trump hands, everyone follows the suit you call if they can.',
+  hl:[hlb('joker','suits',1.6,3.6)], taps:[(()=>{const b=B('joker','suits');return {x:b.x+b.width*.375,y:b.y+b.height/2,at:4.0}})()]}));
+// dropped out
+S.push(hostPhone({d:5.2,img:'drop',k:'Dropped out?',t:'It reconnects by itself',b:'New phone? Open the link and type the same name to take your seat back.',
+  hl:[hlb('drop','conn',1.4)]}));
+// game over
+S.push(hostPhone({d:6.4,img:'results',k:'Game over',t:'Saved on every phone',b:'Scorecard, stats and the share picture. Play again for a rematch.',
+  swaps:[{at:2.6,img:'over'}], hl:[hlb('over','card',3.4,5.0),hlb('over','again',5.2)]}));
+// outro
+S.push({d:3.4, html:`<div style="position:absolute;left:0;right:0;top:470px;text-align:center"><div id="o1" style="font-family:var(--fd);font-weight:800;font-size:84px;line-height:1.05">Deal everyone in.</div><div id="o2" style="font-size:40px;color:var(--brass);margin-top:28px;font-weight:700;letter-spacing:.08em">♠ ♥ ♦ ♣</div></div>`,
+  update(lt,r){const a=win(lt,.2,.8),b=win(lt,.7,1.3);r.querySelector('#o1').style.opacity=a;r.querySelector('#o1').style.transform=`translateY(${(1-a)*30}px)`;r.querySelector('#o2').style.opacity=b;}});
+S.forEach((x,i)=>{x.d0=x.d;if(window.DURS&&window.DURS[i])x.d=window.DURS[i];});
+window.TOTAL=S.reduce((s,x)=>s+x.d,0);
+let curI=-1;const stage=document.getElementById('stage');
+window.frame=function(t){
+  let i=0,acc=0;while(i<S.length-1&&t>=acc+S[i].d){acc+=S[i].d;i++;}
+  const lt=t-acc;
+  if(i!==curI){stage.innerHTML=S[i].html+'<div class="fade" id="fd"></div>';curI=i;}
+  S[i].update(lt*S[i].d0/S[i].d,stage);
+  const d=S[i].d;const f=Math.max(cl(1-lt/.3), i===S.length-1?cl((lt-(d-.6))/.6):cl((lt-(d-.25))/.25));
+  stage.querySelector('#fd').style.opacity=f;
+  return Promise.all([...stage.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+};
+</script></body></html>

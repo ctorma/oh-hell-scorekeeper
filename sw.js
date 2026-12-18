@@ -1,7 +1,7 @@
 // Offline support. Pages (the scorekeeper and the online table) and the shared rules file are
 // fetched fresh when there's a connection and served from the cache when there isn't. Other static
 // files come from the cache. The video streams from the network and isn't cached.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'oh-hell-' + VERSION;
 const SHELL = [
   './',
@@ -17,6 +17,7 @@ const SHELL = [
   'icons/apple-touch-icon.png',
   'media/poster-rules.jpg',
   'media/poster-app.jpg',
+  'media/poster-host.jpg',
 ];
 
 self.addEventListener('install', event => {

@@ -1,5 +1,7 @@
 """Builds scene durations from the voiceover, an original cheerful backing track, and the final mix.
-Writes ../oh-hell/video/durs.json and ../oh-hell/video/soundtrack.wav"""
+Writes ../video/durs.json and ../video/soundtrack.wav.
+With SET=host it does the same for the "How to host" video: lines-host.json and vo-host/ in,
+durs-host.json and soundtrack-host.wav out."""
 import json, os, subprocess
 import numpy as np
 import soundfile as sf
@@ -8,21 +10,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VID = os.path.join(HERE, '..', 'video')
 SR = 44100
 # Scene order comes from lines.json; BASE_D is each scene's minimum length, in that order.
-IDS = [l['id'] for l in json.load(open(os.path.join(HERE, 'lines.json')))]
-BASE_D = [3.6, 6.2, 6.4, 6.6, 6.4, 6.6, 4.6, 6.2, 6.2, 5.8, 5.8, 5.8, 5.6, 6.8, 5.8, 6.4, 3.6]
+SET = os.environ.get('SET', '')
+SFX = '-' + SET if SET else ''
+IDS = [l['id'] for l in json.load(open(os.path.join(HERE, f'lines{SFX}.json')))]
+BASE_D = {
+    '': [3.6, 6.2, 6.4, 6.6, 6.4, 6.6, 4.6, 6.2, 6.2, 5.8, 5.8, 5.8, 5.6, 6.8, 5.8, 6.4, 3.6],
+    'host': [3.6, 5.2, 6.4, 6.4, 5.6, 7.4, 5.2, 5.2, 6.4, 3.4],
+}[SET]
 assert len(IDS) == len(BASE_D), (len(IDS), len(BASE_D))
-LEAD, TAIL = 0.8, 1.8   # a beat before each line, and time to take in the slide after it
+# a beat before each line, and time to take in the slide after it
+LEAD, TAIL = (0.8, 1.8) if not SET else (0.6, 1.4)
+VO_DIR = os.path.join(HERE, 'vo' + SFX)
 
 # ---- voice ----
 vo = []
 for sid in IDS:
-    src = os.path.join(HERE, 'vo', f'{sid}.wav')
-    dst = os.path.join(HERE, 'vo', f'{sid}_44.wav')
+    src = os.path.join(VO_DIR, f'{sid}.wav')
+    dst = os.path.join(VO_DIR, f'{sid}_44.wav')
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-ar', str(SR), '-ac', '1', dst], check=True)
     a, _ = sf.read(dst, dtype='float32')
     vo.append(a)
 durs = [round(max(b, LEAD + len(a) / SR + TAIL), 2) for b, a in zip(BASE_D, vo)]
-json.dump(durs, open(os.path.join(VID, 'durs.json'), 'w'))
+json.dump(durs, open(os.path.join(VID, f'durs{SFX}.json'), 'w'))
 total = sum(durs)
 N = int(total * SR) + SR
 voice = np.zeros(N, np.float32)
@@ -168,5 +177,5 @@ fade = np.clip(t / 0.8, 0, 1) * np.clip((total + 0.2 - t) / 1.5, 0, 1)
 mix = voice + music * mgain * fade
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
 mix = mix[:int(total * SR)]
-sf.write(os.path.join(VID, 'soundtrack.wav'), mix, SR)
+sf.write(os.path.join(VID, f'soundtrack{SFX}.wav'), mix, SR)
 print('total', round(total, 2), 'durs', durs)

@@ -50,7 +50,7 @@ function storeWith(current, extra = {}){
 
   // Home with a game in progress
   const gHook = gameUpTo(4);
-  await shot('home', storeWith(gHook), async p => { await p.click('[data-a=home]'); });
+  await shot('home', storeWith(gHook), async p => { await p.click('[data-a=home]'); }, {box:{online:'.online-link'}});
 
   // Setup: two typed, one from chips
   await shot('setup', storeWith(null), async p => {

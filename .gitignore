@@ -12,3 +12,7 @@ tools/voice/vo/
 tools/voice/kokoro-q8.onnx
 tools/voice/voices.bin
 .wrangler/
+tools/video/shots-host/
+tools/video/poster-host.jpg
+tools/video/soundtrack-host.wav
+tools/voice/vo-host/

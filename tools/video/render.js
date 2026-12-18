@@ -1,23 +1,26 @@
 // Usage: node render.js preview t1,t2,...   |   node render.js full
+// With SET=host it renders the "How to host" video (scene-host.html, boxes-host.json, durs-host.json).
 const {chromium} = require('playwright');
 const fs = require('fs'), path = require('path');
 const {spawn} = require('child_process');
 const FPS = 24;
+const SFX = process.env.SET ? '-' + process.env.SET : '';
 (async () => {
   const mode = process.argv[2] || 'preview';
   const b = await chromium.launch();
   const p = await b.newPage({viewport:{width:720,height:1280}, deviceScaleFactor:1.5});
-  const boxes = fs.readFileSync(path.join(__dirname,'boxes.json'),'utf8');
-  await p.addInitScript(`window.BOXES=${boxes};window.DURS=${fs.existsSync(path.join(__dirname,'durs.json'))?fs.readFileSync(path.join(__dirname,'durs.json'),'utf8'):'null'}`);
-  await p.goto('file://' + path.join(__dirname,'scene.html'));
+  const boxes = fs.readFileSync(path.join(__dirname,`boxes${SFX}.json`),'utf8');
+  const durs = path.join(__dirname,`durs${SFX}.json`);
+  await p.addInitScript(`window.BOXES=${boxes};window.DURS=${fs.existsSync(durs)?fs.readFileSync(durs,'utf8'):'null'}`);
+  await p.goto('file://' + path.join(__dirname,`scene${SFX}.html`));
   await p.evaluate(() => document.fonts.ready);
   const total = await p.evaluate(() => window.TOTAL);
   console.log('total', total);
   if (mode === 'preview') {
     const ts = (process.argv[3] || '').split(',').map(Number);
-    for (const t of ts) { await p.evaluate(t => window.frame(t), t); await p.screenshot({path: path.join(__dirname, `prev-${t}.jpg`), type:'jpeg', quality:80}); }
+    for (const t of ts) { await p.evaluate(t => window.frame(t), t); await p.screenshot({path: path.join(__dirname, `prev${SFX}-${t}.jpg`), type:'jpeg', quality:80}); }
   } else {
-    const out = path.join(__dirname, 'oh-hell-how-to.mp4');
+    const out = path.join(__dirname, SFX ? `oh-hell${SFX}.mp4` : 'oh-hell-how-to.mp4');
     const ff = spawn('ffmpeg', ['-y','-loglevel','error','-f','image2pipe','-framerate',String(FPS),'-c:v','mjpeg','-i','-',
       '-c:v','libx264','-preset','slow','-crf','27','-pix_fmt','yuv420p','-movflags','+faststart','-tune','animation', out], {stdio:['pipe','inherit','inherit']});
     const N = Math.ceil(total * FPS);
@@ -30,7 +33,7 @@ const FPS = 24;
     ff.stdin.end();
     await new Promise(r => ff.on('close', r));
     // poster frame
-    await p.evaluate(() => window.frame(1.8)); await p.screenshot({path: path.join(__dirname,'poster.jpg'), type:'jpeg', quality:80});
+    await p.evaluate(() => window.frame(1.8)); await p.screenshot({path: path.join(__dirname,`poster${SFX}.jpg`), type:'jpeg', quality:80});
   }
   await b.close();
 })();

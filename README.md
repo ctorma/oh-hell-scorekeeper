@@ -103,4 +103,10 @@ cd online && npx wrangler deploy
 1. `node tools/video/capture.js` captures app screens into `tools/video/shots/`.
 2. Voice model: the Kokoro q8 weights (npm package `kokoro-q8-shards`, concatenate the six parts into `tools/voice/kokoro-q8.onnx`) and voices from the `kokoro-js` npm package, packed into `tools/voice/voices.bin` as an `.npz` of `(510, 1, 256)` float32 arrays. These are git-ignored.
 3. `python tools/voice/say.py tools/voice/lines.json tools/voice/vo`, then `python tools/voice/mix.py` writes `durs.json` and `soundtrack.wav`.
-4. `node tools/video/render.js full`, then `python3 tools/video/split.py`. That cuts the render into the two in-app videos, `media/how-to-play-rules.mp4` (the rules and jokers, for new players) and `media/how-to-use-the-app.mp4` (for whoever keeps score), and makes their thumbnails. If the lengths change, update `len` in `VIDEOS` in `index.html`.
+4. `node tools/video/render.js full`, then `python3 tools/video/split.py`. That cuts the render into the two in-app videos, `media/how-to-play-rules.mp4` (the rules and jokers, for new players) and `media/how-to-use-the-app.mp4` (for whoever keeps score), and makes their thumbnails. If the lengths change, update `len` in `VIDEOS` in `index.html`.   `python3 tools/video/split.py app` rebuilds only the app video and leaves the rules video as it is.
+
+The **How to host** video (`media/how-to-host.mp4`, for whoever hosts an online game) has its own files with `-host` in the name:
+
+1. Serve the repo (`python3 -m http.server 8123`), then `node tools/video/capture-host.js`. It runs the real online page with scripted games from `lib/rules.js` standing in for the server, and saves screens to `tools/video/shots-host/`.
+2. `python tools/voice/say.py tools/voice/lines-host.json tools/voice/vo-host`, then `SET=host python tools/voice/mix.py`.
+3. `SET=host node tools/video/render.js full`, then `python3 tools/video/split.py host`. Update its `len` in `VIDEOS` in `index.html` and on the Play online start screen (`play/index.html`) if it changes.

@@ -184,6 +184,13 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 .suits4 button{min-height:60px;border-radius:14px;background:var(--card);color:var(--ink);font-size:30px}
 .suits4 button.red{color:var(--suit-red)}
 
+.howto{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:rgba(0,0,0,.18);border:2px solid var(--felt-line);border-radius:var(--r);padding:10px 12px}
+.howto .thumb{width:54px;height:96px;flex:none;border-radius:8px;background:#123a2b center/cover;position:relative;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.howto .thumb::after{content:"▶";position:absolute;inset:0;margin:auto;width:32px;height:32px;border-radius:50%;background:var(--brass);color:var(--brass-ink);display:grid;place-items:center;font-size:13px}
+.howto b{display:block;font-family:var(--f-display);font-size:19px}
+.howto span span{font-size:15px;color:var(--on-felt-soft)}
+.vid{position:fixed;inset:0;z-index:60;background:rgba(5,15,10,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.vid video{max-width:100%;max-height:calc(100% - 80px);border-radius:14px;background:#000}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:50;background:var(--ink);color:var(--card);
   padding:10px 16px;border-radius:12px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.4);text-align:center}
 @media (prefers-reduced-motion: reduce){.pc{transition:none}}
@@ -380,6 +387,8 @@ function viewStart() {
   <div class="stack">
     <div class="hero"><div class="suits" aria-hidden="true">♠<b>♥</b><b>♦</b>♣</div><h1>Oh Hell, long distance</h1>
       <p>Start a game, send everyone the link, and talk on a phone or video call while you play. Up to 7 players.</p></div>
+    <button class="howto" data-a="video"><span class="thumb" style="background-image:url('/media/poster-host.jpg')" aria-hidden="true"></span>
+      <span><b>How to host a game</b><span>Start, invite, seat and deal · 1:25</span></span></button>
     ${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}
     ${recent.length ? `<div class="panel"><div class="label">Your games</div>
       ${recent.map(([c, s]) => `<div class="recent"><b>${esc(c)}</b><span class="muted" style="flex:1">as ${esc(s.name)}</span><button class="btn btn-primary" style="min-height:44px;padding:0 16px" data-a="rejoin" data-v="${esc(c)}">Rejoin</button></div>`).join('')}</div>` : ''}
@@ -574,7 +583,7 @@ function viewOver() {
   <div class="stack">
     <div class="hero" style="padding-top:4px"><div class="suits" aria-hidden="true">♠<b>♥</b><b>♦</b>♣</div>
       <h1 style="font-size:38px">${winners.map(i => esc(v.players[i].name)).join(' & ')} win${winners.length === 1 ? 's' : ''}</h1>
-      <p>${top} points after ${v.schedule.length} hands.</p></div>
+      <p>${plural(top, 'point')} after ${v.schedule.length} hands.</p></div>
     <div class="panel">${order.map(i => `<div class="stand ${t[i] === top ? 'first' : ''}">
         <span class="rk">${1 + order.filter(j => t[j] > t[i]).length}</span>
         <span class="nm">${esc(v.players[i].name)}<br><small class="muted" style="font-weight:400;font-size:14px;${t[i] === top ? 'color:var(--brass-ink)' : ''}">made ${made(i)} of ${v.schedule.length} bids</small></span>
@@ -718,6 +727,16 @@ const A = {
   call(el) { if (S.sel) move({t: 'play', card: S.sel, called: el.dataset.v}); },
   blind() { move({t: 'play', index: 0}); },
   next() { move({t: 'next'}); },
+  video() {
+    const w = document.createElement('div');
+    w.className = 'vid'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'How to host a game');
+    w.innerHTML = `<video controls playsinline autoplay preload="auto" poster="/media/poster-host.jpg" src="/media/how-to-host.mp4"></video>
+      <button class="btn btn-primary" style="min-width:200px">Close</button>`;
+    const close = () => { const v = w.querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); w.remove(); };
+    w.addEventListener('click', e => { if (e.target === w || e.target.tagName === 'BUTTON') close(); });
+    document.body.appendChild(w);
+    w.querySelector('button').focus({preventScroll: true});
+  },
   again() { send({t: 'again'}); },
 };
 

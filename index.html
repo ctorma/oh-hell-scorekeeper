@@ -317,7 +317,8 @@ const TYPE_LABEL = {trump:'Trump', nt:'No Trump', blind:'Blind'};
 const LS_KEY = 'ohhell-scorer:v1';
 const VIDEOS = {
   rules: {title: 'How to play Oh Hell', sub: 'The rules and the jokers', len: '1:39', src: 'media/how-to-play-rules.mp4', poster: 'media/poster-rules.jpg'},
-  app: {title: 'Using the app', sub: 'Keeping score at the table', len: '1:54', src: 'media/how-to-use-the-app.mp4', poster: 'media/poster-app.jpg'},
+  app: {title: 'Using the app', sub: 'Keeping score at the table', len: '2:05', src: 'media/how-to-use-the-app.mp4', poster: 'media/poster-app.jpg'},
+  host: {title: 'Hosting an online game', sub: 'Start, invite, seat and deal', len: '1:25', src: 'media/how-to-host.mp4', poster: 'media/poster-host.jpg'},
 };
 const VIDEO_URL = VIDEOS.rules.src;
 const APP_URL = location.origin + '/';
@@ -503,7 +504,7 @@ function viewHome(){
   }
   return `<div class="stack">
     <div class="hero"><div class="suits" aria-hidden="true">♠<b>♥</b><b>♦</b>♣</div><h1>Oh Hell</h1><p>The scorecard for card night. Pass the phone, tap the bids, count the tricks.</p></div>
-    ${VIDEO_URL ? `<button class="howto" data-a="video"><span class="thumb" style="background-image:url('${POSTER_URL}')" aria-hidden="true"></span><span><b>How to play</b><span>Two short videos: the rules (${VIDEOS.rules.len}) and how the app keeps score (${VIDEOS.app.len}). They play right here.</span></span></button>` : ''}
+    ${VIDEO_URL ? `<button class="howto" data-a="video"><span class="thumb" style="background-image:url('${POSTER_URL}')" aria-hidden="true"></span><span><b>How to play</b><span>Short videos: the rules (${VIDEOS.rules.len}), keeping score (${VIDEOS.app.len}) and hosting an online game (${VIDEOS.host.len}). They play right here.</span></span></button>` : ''}
     ${resume}
     ${ui.confirmNew ? `<div class="confirm"><b>Start over?</b><span>The game in progress will be dropped. It won't be saved to history.</span>
       <div class="row"><button class="btn btn-danger" data-a="new-confirm">Start a new game</button><button class="btn btn-ghost" style="color:var(--ink);border-color:#d8b0aa" data-a="new-cancel">Keep playing</button></div></div>`
@@ -1296,7 +1297,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.18';
+const APP_VERSION = '2026.12.18b';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
@@ -1423,8 +1424,8 @@ function openVideo(which){
   if (!which) {
     wrap.innerHTML = `<div class="vid-pick">
         <h2>How to play</h2>
-        ${['rules','app'].map(k => { const V = VIDEOS[k]; return `<button class="howto" data-vid="${k}"><span class="thumb" style="background-image:url('${V.poster}')" aria-hidden="true"></span><span><b>${V.title}</b><span>${V.sub} · ${V.len}</span></span></button>`; }).join('')}
-        <p class="vid-note">New to Oh Hell? Start with the first one. The second is for whoever keeps score.</p>
+        ${['rules','app','host'].map(k => { const V = VIDEOS[k]; return `<button class="howto" data-vid="${k}"><span class="thumb" style="background-image:url('${V.poster}')" aria-hidden="true"></span><span><b>${V.title}</b><span>${V.sub} · ${V.len}</span></span></button>`; }).join('')}
+        <p class="vid-note">New to Oh Hell? Start with the first one. The second is for whoever keeps score at the table. The third is for whoever hosts a game online.</p>
       </div>
       <button class="btn btn-primary close" id="vid-close">Close</button>`;
     const first = wrap.querySelector('[data-vid]'); if (first) first.focus({preventScroll:true});
@@ -1432,7 +1433,7 @@ function openVideo(which){
   }
   const V = VIDEOS[which];
   wrap.innerHTML = `<video controls playsinline autoplay preload="auto" poster="${V.poster}" src="${V.src}" aria-label="${V.title}"></video>
-    <div class="vid-btns"><button class="btn btn-ghost" id="vid-back">‹ Both videos</button><button class="btn btn-primary close" id="vid-close">Close</button></div>`;
+    <div class="vid-btns"><button class="btn btn-ghost" id="vid-back">‹ All videos</button><button class="btn btn-primary close" id="vid-close">Close</button></div>`;
   const v = wrap.querySelector('video');
   if (which === 'rules') v.addEventListener('ended', () => {
     const b = wrap.querySelector('#vid-back'); if (!b) return;
@@ -1466,6 +1467,11 @@ window.addEventListener('storage', e => {
   } catch (x) {}
 });
 // ?game=<id> opens that game from History (the Play online page links here when a game ends).
+// ?video=<rules|app|host> opens that video.
+{
+  const vid = new URLSearchParams(location.search).get('video');
+  if (vid && VIDEOS[vid]) { setTimeout(() => openVideo(vid), 0); history.replaceState(null, '', location.pathname); }
+}
 {
   const id = new URLSearchParams(location.search).get('game');
   if (id && store.history[id]) { ui.viewGame = id; ui.view = 'past'; }
