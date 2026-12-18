@@ -41,6 +41,18 @@ The function needs two environment variables in the Vercel project: `TRELLO_KEY`
 
 The same board tracks development: Backlog → Up next → In progress → Shipped.
 
+## Rules engine (for online play)
+
+`lib/rules.js` is the Oh Hell rules engine for the online game: dealing, which cards you may play, who wins a trick, bidding with the hook rule, and scoring. It's plain JavaScript with no dependencies, so the game server and the phones run the same file. Game state is plain JSON: the server keeps everything (cards, seed) and sends each player only `viewFor(state, seat)`, which hides other players' cards (and your own in the Blind hand).
+
+Run the tests with:
+
+```bash
+cd lib && npm test
+```
+
+The tests cover each house ruling on jokers and play out full random games for 2 to 7 players, checking every rule along the way.
+
 ## Rules the app enforces
 
 - 17 hands: 1 to 7 cards, a 7-card No Trump hand, 7 back down to 1, another 7-card No Trump hand, then a 1-card Blind hand. The schedule is editable in Settings.

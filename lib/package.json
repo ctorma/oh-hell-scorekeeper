@@ -1,0 +1,9 @@
+{
+  "name": "oh-hell-rules",
+  "private": true,
+  "type": "module",
+  "description": "Oh Hell rules engine shared by the online game and the table scorer",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
