@@ -1,11 +1,13 @@
-// Offline support. The page itself is fetched fresh when there's a connection
-// and served from the cache when there isn't. Static files come from the cache.
-// The video streams from the network and isn't cached.
-const VERSION = 'v5';
+// Offline support. Pages (the scorekeeper and the online table) and the shared rules file are
+// fetched fresh when there's a connection and served from the cache when there isn't. Other static
+// files come from the cache. The video streams from the network and isn't cached.
+const VERSION = 'v6';
 const CACHE = 'oh-hell-' + VERSION;
 const SHELL = [
   './',
   'index.html',
+  'play/index.html',
+  'lib/rules.js',
   'manifest.webmanifest',
   'fonts/bricolage.woff2',
   'fonts/atkinson-400.woff2',
@@ -36,11 +38,15 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith('.mp4')) return;
 
-  if (req.mode === 'navigate') {
+  // Each page is cached under its own name, so visiting one never replaces the other offline.
+  const fresh = req.mode === 'navigate' || url.pathname.startsWith('/lib/');
+  if (fresh) {
+    const key = req.mode !== 'navigate' ? url.pathname.slice(1)
+      : url.pathname.startsWith('/play') ? 'play/index.html' : 'index.html';
     event.respondWith(
       fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); return res; })
-        .catch(() => caches.match('index.html'))
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); } return res; })
+        .catch(() => caches.match(key))
     );
     return;
   }

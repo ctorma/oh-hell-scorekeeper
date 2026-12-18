@@ -63,6 +63,10 @@ h2{font-size:24px}
 .btn-primary:disabled{background:#6f8a7c;color:#24372e;box-shadow:none}
 .btn-ghost{background:rgba(255,255,255,.08);color:var(--on-felt);border:2px solid var(--felt-line)}
 .btn-block{width:100%}
+a.btn{text-decoration:none;color:var(--on-felt)}
+.online-link{min-height:68px;text-align:left;justify-content:flex-start;border-radius:18px;padding:8px 18px}
+.online-link small{display:block;font-weight:400;font-size:15px;color:var(--on-felt-soft)}
+.online-link::after{content:"▸";margin-left:auto;color:var(--brass)}
 .btn-danger{background:var(--miss);color:#fff}
 .icon-btn{width:48px;height:48px;border-radius:12px;display:inline-grid;place-items:center;font-size:20px;background:var(--card-2);color:var(--ink);font-weight:700}
 .icon-btn:disabled{opacity:.35}
@@ -504,6 +508,7 @@ function viewHome(){
     ${ui.confirmNew ? `<div class="confirm"><b>Start over?</b><span>The game in progress will be dropped. It won't be saved to history.</span>
       <div class="row"><button class="btn btn-danger" data-a="new-confirm">Start a new game</button><button class="btn btn-ghost" style="color:var(--ink);border-color:#d8b0aa" data-a="new-cancel">Keep playing</button></div></div>`
       : `<button class="btn ${g ? 'btn-ghost' : 'btn-primary'} btn-block" data-a="new">New game</button>`}
+    <a class="btn btn-ghost btn-block online-link" href="/play/"><span>Play online<small>Family in other cities? Deal everyone in from their own phone.</small></span></a>
     <div class="row" style="gap:8px">
       <button class="btn btn-ghost" style="flex:1" data-a="history">History${hist ? ` (${hist})` : ''}</button>
       <button class="btn btn-ghost" style="flex:1" data-a="settings">Settings</button>
@@ -1291,7 +1296,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.12c';
+const APP_VERSION = '2026.12.18';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);

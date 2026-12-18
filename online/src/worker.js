@@ -137,7 +137,7 @@ export class Room extends DurableObject {
       t: 'state',
       room: {
         code: r.code, phase: r.phase, you: seat, isHost: seat === 0, firstDealer: r.firstDealer,
-        nextHandAt: r.nextHandAt, startedAt: r.startedAt,
+        nextHandAt: r.nextHandAt, startedAt: r.startedAt, now: Date.now(),
         players: r.players.map(p => ({name: p.name, online: this.isOnline(p.token)})),
       },
       view: r.game && seat >= 0 ? viewFor(r.game, seat) : null,
@@ -190,6 +190,7 @@ export class Room extends DurableObject {
         if (!isHost || r.phase !== 'lobby') return 'Only the host can change the seats.';
         const {from, to} = msg;
         if (![from, to].every(i => Number.isInteger(i) && i >= 0 && i < r.players.length)) return 'That seat doesn’t exist.';
+        if (from === 0 || to === 0) return 'The host keeps the first seat.';   // seat order is a circle, so this costs nothing
         const [p] = r.players.splice(from, 1); r.players.splice(to, 0, p);
         if (r.firstDealer >= r.players.length) r.firstDealer = 0;
         return;

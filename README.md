@@ -53,6 +53,12 @@ cd lib && npm test
 
 The tests cover each house ruling on jokers and play out full random games for 2 to 7 players, checking every rule along the way.
 
+## Playing online
+
+`play/index.html` is the online table, at `ohhellscore.app/play`. Someone taps **Play online** on the home screen and starts a game, which gives a 4-letter code and a link like `ohhellscore.app/play/KRPK`. Everyone else opens the link and types their name. The host (whoever started it) sets the seat order and first dealer, then deals. Each phone shows only its own cards, and in the Blind hand everyone else's card but your own. A phone that drops off rejoins on its own when it comes back. A new phone can take an empty seat by typing the same name.
+
+It shares `lib/rules.js` with the server. Run it locally with the game server (below) on port 8787 and the app on port 8123 (`python3 -m http.server 8123`). On `localhost` the page talks to the local server and uses `/play/?g=CODE` links.
+
 ## Game server (online play)
 
 `online/` is the game server, a Cloudflare Worker at `https://oh-hell-online.ohhellscore.workers.dev`. Each game gets a 4-letter code and its own Durable Object (a tiny server that holds that one table). Phones connect over a WebSocket, send moves, and get back only their own view of the game. A game left alone for 3 days is deleted. Only the app's own web addresses may connect.

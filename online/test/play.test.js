@@ -117,6 +117,10 @@ async function rulesAtTheDoor() {
   await until(() => host.state.room.players.length === 6, 'removed');
   host.send({t: 'move', from: 1, to: 3});
   await until(() => host.state.room.players[3].name === 'Mark', 'moved');
+  host.send({t: 'move', from: 0, to: 2});
+  await until(() => host.errors.length, 'host seat move refused');
+  assert.match(host.errors[0], /keeps the first seat/);
+  host.errors.length = 0;
   // a new phone takes back an offline seat by name
   const brody = others[1]; brody.close();
   await until(() => host.state.room.players.find(p => p.name === 'Brody').online === false, 'Brody offline');
