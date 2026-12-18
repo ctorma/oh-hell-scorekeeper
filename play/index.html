@@ -321,6 +321,7 @@ function onMessage(m) {
     S.waiting = false;
     const prevHand = S.view && S.view.hand;
     S.room = m.room; S.view = m.view; S.record = m.record;
+    if (m.record && m.room.you >= 0) S.saved = saveToHistory(m.record);
     S.deadline = m.room.nextHandAt ? Date.now() + (m.room.nextHandAt - m.room.now) : 0;
     // The first snapshot after connecting arrives before the server has handled our join, so a
     // missing seat here isn't a failure. A failed join comes back as an error message instead.
@@ -343,6 +344,26 @@ function onMessage(m) {
     S.screen = 'start'; S.err = `The host took you out of game ${code}.`; S.code = ''; S.room = S.view = null;
     setUrl(''); render();
   }
+}
+
+/* ---------- hand-off to the scorekeeper ---------- */
+// A finished game goes into the scorekeeper's History on this phone, in the scorekeeper's own format,
+// so the scorecard, stats and share picture all work. The players' names join its name suggestions.
+const SCORER_KEY = 'ohhell-scorer:v1';
+function saveToHistory(rec) {
+  if (!rec || !rec.id) return false;
+  try {
+    const store = JSON.parse(localStorage.getItem(SCORER_KEY) || '{}');
+    store.history = store.history || {};
+    if (store.history[rec.id]) return true;
+    const at = Date.now();
+    store.history[rec.id] = {...rec, at};
+    const names = rec.players.map(p => p.name), lower = new Set(names.map(n => n.toLowerCase()));
+    const past = (store.names && store.names.data) || [];
+    store.names = {data: [...names, ...past.filter(n => !lower.has(n.toLowerCase()))].slice(0, 40), at};
+    localStorage.setItem(SCORER_KEY, JSON.stringify(store));
+    return true;
+  } catch (e) { return false; }
 }
 
 let toastT = null;
@@ -558,6 +579,8 @@ function viewOver() {
         <span class="rk">${1 + order.filter(j => t[j] > t[i]).length}</span>
         <span class="nm">${esc(v.players[i].name)}<br><small class="muted" style="font-weight:400;font-size:14px;${t[i] === top ? 'color:var(--brass-ink)' : ''}">made ${made(i)} of ${v.schedule.length} bids</small></span>
         <span class="t">${t[i]}</span></div>`).join('')}</div>
+    ${S.record ? `<a class="btn btn-ghost btn-block" href="/?game=${encodeURIComponent(S.record.id)}">Scorecard, stats and sharing ▸</a>
+      <p class="muted" style="font-size:15px;text-align:center">${S.saved ? 'Saved to History in the scorekeeper on this phone.' : 'Couldn’t save to History on this phone (private browsing?).'}</p>` : ''}
   </div>`;
 }
 

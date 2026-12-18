@@ -705,7 +705,7 @@ function viewEnd(){
 }
 function viewPast(){
   const g = store.history[ui.viewGame]; if (!g) return viewHistory();
-  return `<div class="topbar"><button class="back" data-a="history" aria-label="Back">‹</button><h1>${fmtDate(g.finishedAt)}</h1></div>
+  return `<div class="topbar"><button class="back" data-a="history" aria-label="Back">‹</button><h1>${fmtDate(g.finishedAt)}${g.online ? ' <span style="font-size:15px;font-weight:700;color:var(--on-felt-soft)">· online</span>' : ''}</h1></div>
   <div class="stack">${winnerBanner(g)}
     <button class="btn btn-ghost btn-block" data-a="share-open" data-id="${esc(g.id)}">⇪ Share the results</button><div class="label">Final standings</div>${standingsPanel(g)}
     <div class="label">Stats</div>${statsPanel(g)}
@@ -716,7 +716,7 @@ function viewHistory(){
   return `<div class="topbar"><button class="back" data-a="home" aria-label="Back">‹</button><h1>Game history</h1></div>
   <div class="stack">${list.length ? list.map(g => {
     const r = ranking(g); const w = r.filter(x => x.rank === 1);
-    return `<button class="hist" data-a="open-past" data-id="${esc(g.id)}"><span class="d">${fmtDate(g.finishedAt)}</span>
+    return `<button class="hist" data-a="open-past" data-id="${esc(g.id)}"><span class="d">${fmtDate(g.finishedAt)}${g.online ? ' · played online' : ''}</span>
       <span class="w">♛ ${w.map(x => esc(g.players[x.p].name)).join(' & ')} · ${w[0].total}</span>
       <span class="s">${r.map(x => `${esc(g.players[x.p].name)} ${x.total}`).join(' · ')}</span></button>`;
   }).join('') : `<div class="muted">Finished games land here, with the date, winner and final scores.</div>`}</div>`;
@@ -1451,6 +1451,26 @@ function closeVideo(){
 let lock = null;
 async function wake(){ try { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch(e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ui.view === 'play') wake(); });
+
+// Online games are saved to History by the Play online page (same phone, same storage). Pick up
+// games saved in another tab, so this tab's next save doesn't write over them.
+window.addEventListener('storage', e => {
+  if (e.key !== LS_KEY || !e.newValue) return;
+  try {
+    const other = JSON.parse(e.newValue).history || {};
+    let changed = false;
+    for (const [id, g] of Object.entries(other)) {
+      if (!store.history[id] || (g.at || 0) > (store.history[id].at || 0)) { store.history[id] = g; changed = true; }
+    }
+    if (changed) render();
+  } catch (x) {}
+});
+// ?game=<id> opens that game from History (the Play online page links here when a game ends).
+{
+  const id = new URLSearchParams(location.search).get('game');
+  if (id && store.history[id]) { ui.viewGame = id; ui.view = 'past'; }
+  if (id) history.replaceState(null, '', location.pathname);
+}
 
 render();
 initDb();
