@@ -205,6 +205,7 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 import {SUIT_NAMES, isJoker, suitOf, rankOf, forbiddenBid, handPoints, ledSuit, bidOrder} from '/lib/rules.js';
 
 /* ---------- setup ---------- */
+const PAGE_VERSION = '2026.12.19b';
 const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const SERVER = LOCAL ? 'http://localhost:8787' : 'https://oh-hell-online.ohhellscore.workers.dev';
 const WS_SERVER = SERVER.replace(/^http/, 'ws');
@@ -702,9 +703,9 @@ const A = {
   leave() { A.home(); },
   async share() {
     const url = gameUrl(S.room.code);
-    // The link opens the game directly, so the message asks only for a name. (Mentioning the code
+    // The link opens the game directly, so the message never mentions the code. (Mentioning it
     // led someone to type it as their name.)
-    const text = 'Come play Oh Hell with me! Tap the link and type your name to take a seat.';
+    const text = 'Come play Oh Hell! Tap the link and add your name.';
     try {
       if (navigator.share) { await navigator.share({title: 'Oh Hell', text, url}); return; }
     } catch (e) { if (e.name === 'AbortError') return; }
@@ -765,9 +766,25 @@ document.addEventListener('input', e => {
 });
 // Phones drop the connection when the screen locks. Reconnect as soon as the page is back.
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForUpdate();
   if (document.visibilityState === 'visible' && wantOpen && (!ws || ws.readyState > 1)) { retry = 0; connect(); }
 });
 window.addEventListener('online', () => { if (wantOpen && (!ws || ws.readyState > 1)) { retry = 0; connect(); } });
+
+// A home-screen app resumes from memory and can run an old copy for days. When the page comes back
+// into view, compare with the live page and reload if it's newer. Seats are saved, so a reload
+// rejoins the same game. Skipped while someone is typing.
+let lastCheck = 0;
+async function checkForUpdate() {
+  if (Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  try {
+    const html = await (await fetch('/play/index.html', {cache: 'no-store'})).text();
+    const live = (html.match(/const PAGE_VERSION = '([^']+)'/) || [])[1];
+    const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (live && live !== PAGE_VERSION && !typing) location.reload();
+  } catch (e) {}
+}
 
 if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('/sw.js').catch(() => {});
 

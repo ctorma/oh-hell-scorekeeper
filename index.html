@@ -1298,7 +1298,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.19';
+const APP_VERSION = '2026.12.19b';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
@@ -1453,6 +1453,20 @@ function closeVideo(){
 let lock = null;
 async function wake(){ try { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); } } catch(e) {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ui.view === 'play') wake(); });
+// A home-screen app resumes from memory and can run an old copy for days. When it comes back into
+// view, compare with the live page and reload if it's newer. The scorecard is saved, so nothing is
+// lost. Skipped while someone is typing.
+let lastCheck = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || location.protocol !== 'https:' || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  try {
+    const html = await (await fetch('/index.html', {cache: 'no-store'})).text();
+    const live = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+    const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (live && live !== APP_VERSION && !typing) location.reload();
+  } catch (e) {}
+});
 
 // Online games are saved to History by the Play online page (same phone, same storage). Pick up
 // games saved in another tab, so this tab's next save doesn't write over them.

@@ -1,7 +1,7 @@
 // Offline support. Pages (the scorekeeper and the online table) and the shared rules file are
 // fetched fresh when there's a connection and served from the cache when there isn't. Other static
 // files come from the cache. The video streams from the network and isn't cached.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'oh-hell-' + VERSION;
 const SHELL = [
   './',
@@ -38,6 +38,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.endsWith('.mp4')) return;
+  // The pages' update checks must see the live copy, never this cache.
+  if (req.cache === 'no-store') return;
 
   // Each page is cached under its own name, so visiting one never replaces the other offline.
   const fresh = req.mode === 'navigate' || url.pathname.startsWith('/lib/');
