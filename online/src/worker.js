@@ -172,6 +172,7 @@ export class Room extends DurableObject {
       case 'join': {
         const name = cleanName(msg.name);
         if (!name) return 'Pick a name.';
+        if (name.toUpperCase() === r.code) return `${r.code} is the game code, and you’re already in that game. Type your own name.`;
         const same = r.players.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
         const taken = `Someone here is already ${same >= 0 ? r.players[same].name : name}. Add a last initial or use a nickname.`;
         if (seat >= 0) {

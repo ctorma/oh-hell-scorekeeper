@@ -418,11 +418,12 @@ function viewJoin() {
     else if (i.full) about += `<p class="err">This game is full (7 players).</p>`;
   }
   const can = i && i.exists && !(i.phase === 'lobby' && i.full);
-  return `<div class="topbar"><button class="back" data-a="home" aria-label="Back">‹</button><h1>Join game <span class="codetag">${esc(S.code)}</span></h1></div>
+  return `<div class="topbar"><button class="back" data-a="home" aria-label="Back">‹</button><h1>Take a seat</h1></div>
   <form class="panel stack" id="joinform" autocomplete="off">
     ${about}
     ${S.err ? `<div class="err" role="alert">${esc(S.err)}</div>` : ''}
     ${can ? `<label class="label" for="name">Your name</label>
+      ${i.phase === 'lobby' ? '<p class="muted" style="font-size:15px;margin-top:-6px">The name everyone at the table will see. You don’t need the game code: you’re already in the right game.</p>' : ''}
       <input class="text" id="name" maxlength="16" enterkeyhint="go" placeholder="First name or nickname" value="${esc(S.name)}">
       <button class="btn btn-primary btn-block" type="submit">${i.phase === 'lobby' ? 'Take a seat' : 'Take my seat back'}</button>` : `<button class="btn btn-ghost btn-block" type="button" data-a="home">Back</button>`}
   </form>`;
@@ -675,6 +676,7 @@ async function loadInfo() {
 function sit(code) {
   const name = rememberName();
   if (!name) { S.err = 'Type your name first.'; render(); document.getElementById('name')?.focus(); return; }
+  if (name.toUpperCase() === code) { S.err = `${code} is the game code, and you’re already in that game. Type your own name.`; render(); document.getElementById('name')?.select(); return; }
   saved.seats[code] = {token: newToken(), name, at: Date.now()}; persist();
   S.code = code; S.screen = 'room'; S.room = S.view = null; S.err = '';
   setUrl(code); render(); connect();
@@ -700,7 +702,9 @@ const A = {
   leave() { A.home(); },
   async share() {
     const url = gameUrl(S.room.code);
-    const text = `Come play Oh Hell! Game code ${S.room.code}.`;
+    // The link opens the game directly, so the message asks only for a name. (Mentioning the code
+    // led someone to type it as their name.)
+    const text = 'Come play Oh Hell with me! Tap the link and type your name to take a seat.';
     try {
       if (navigator.share) { await navigator.share({title: 'Oh Hell', text, url}); return; }
     } catch (e) { if (e.name === 'AbortError') return; }

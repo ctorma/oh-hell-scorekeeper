@@ -107,6 +107,10 @@ async function rulesAtTheDoor() {
   const eighth = new Bot(code, 'Eighth', {auto: false}); await eighth.connect();
   await until(() => eighth.errors.length, '8th refused');
   assert.match(eighth.errors[0], /at most 7 players/);
+  const codeName = new Bot(code, code.toLowerCase(), {auto: false}); await codeName.connect();
+  await until(() => codeName.errors.length, 'game code as a name refused');
+  assert.match(codeName.errors[0], /is the game code/);
+  codeName.close();
   const dup = new Bot(code, 'mark', {auto: false}); await dup.connect();
   await until(() => dup.errors.length, 'duplicate name refused');
   assert.match(dup.errors[0], /already Mark\. Add a last initial/);
