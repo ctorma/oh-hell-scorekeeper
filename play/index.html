@@ -203,10 +203,10 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module">
-import {SUIT_NAMES, isJoker, suitOf, rankOf, forbiddenBid, handPoints, ledSuit, bidOrder} from '/lib/rules.js';
+import {SUIT_NAMES, isJoker, suitOf, rankOf, forbiddenBid, handPoints, ledSuit, bidOrder, dealerFor} from '/lib/rules.js';
 
 /* ---------- setup ---------- */
-const PAGE_VERSION = '2026.12.25';
+const PAGE_VERSION = '2026.12.25b';
 const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const SERVER = LOCAL ? 'http://localhost:8787' : 'https://oh-hell-online.ohhellscore.workers.dev';
 const WS_SERVER = SERVER.replace(/^http/, 'ws');
@@ -632,8 +632,14 @@ function dock() {
   }
   if (v.phase === 'handDone') {
     const last = v.hand === v.schedule.length - 1;
-    return `<div class="row"><div class="status" style="flex:1">${last ? 'That’s the last hand' : `Hand ${v.hand + 2} deals in <span id="count">${secsLeft()}</span>s`}</div>
-      <button class="btn btn-primary" data-a="next">${last ? 'See the winner ▸' : 'Deal now ▸'}</button></div>`;
+    if (last) return `<div class="row"><div class="status" style="flex:1">That’s the last hand</div>
+      <button class="btn btn-primary" data-a="next">See the winner ▸</button></div>`;
+    // Only the next dealer gets Deal now. Everyone else waits for them or the countdown.
+    const nd = dealerFor(v.firstDealer, v.hand + 1, v.players.length);
+    const count = `Hand ${v.hand + 2} deals in <span id="count">${secsLeft()}</span>s`;
+    if (nd !== me()) return `<div class="status">${count}<small>${esc(nameOf(nd))} deals next and can deal now.</small></div>`;
+    return `<div class="row"><div class="status" style="flex:1">${count}<small>You deal next.</small></div>
+      <button class="btn btn-primary" data-a="next">Deal now ▸</button></div>`;
   }
   return '';
 }

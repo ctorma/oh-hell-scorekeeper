@@ -2,7 +2,7 @@
 // Local:  npx wrangler dev --port 8787   then   node test/play.test.js
 // Live:   BASE=https://oh-hell-online.<you>.workers.dev node test/play.test.js
 import assert from 'node:assert/strict';
-import {legalBids, rng} from '../../lib/rules.js';
+import {legalBids, rng, dealerFor} from '../../lib/rules.js';
 
 const BASE = process.env.BASE || 'http://localhost:8787';
 const WS = BASE.replace(/^http/, 'ws');
@@ -15,6 +15,7 @@ async function newGame() {
   return (await r.json()).code;
 }
 
+const refusedNext = new Set();   // games where a non-dealer's Deal now was refused
 class Bot {
   constructor(code, name, opts = {}) {
     Object.assign(this, {code, name, token: opts.token || token(), state: null, errors: [], removed: false, acted: new Set(), auto: opts.auto !== false, pick: rng(opts.seed || 1)});
@@ -31,7 +32,7 @@ class Bot {
   send(m) { this.ws.send(JSON.stringify(m)); }
   close() { this.ws.close(); }
   onMessage(m) {
-    if (m.t === 'error') { this.errors.push(m.msg); return; }
+    if (m.t === 'error') { if (/next dealer deals/.test(m.msg)) refusedNext.add(this.code); else this.errors.push(m.msg); return; }
     if (m.t === 'removed') { this.removed = true; return; }
     if (m.t !== 'state') return;
     this.state = m;
@@ -58,7 +59,13 @@ class Bot {
         } else this.send({t: 'play', index: 0});
       }
     }
-    if (v.phase === 'handDone' && seat === 0 && !this.acted.has(key)) { this.acted.add(key); this.send({t: 'next'}); }
+    if (v.phase === 'handDone' && !this.acted.has(key)) {
+      // Only the next dealer may skip the countdown (anyone after the last hand). On the first hand,
+      // this hand's dealer tries too and must be refused.
+      const n = v.players.length, last = v.hand === v.schedule.length - 1, nd = dealerFor(v.firstDealer, v.hand + 1, n);
+      if (last ? seat === 0 : seat === nd) { this.acted.add(key); setTimeout(() => this.send({t: 'next'}), v.hand === 0 ? 400 : 0); }
+      else if (v.hand === 0 && seat === v.dealer) { this.acted.add(key); this.send({t: 'next'}); }
+    }
   }
 }
 
@@ -93,6 +100,7 @@ async function fullGame(names, label) {
     assert.notEqual(H.bids.reduce((a, b) => a + b, 0), rec.schedule[h].cards, `hand ${h + 1} hook rule`);
   });
   for (const b of bots) assert.deepEqual(b.errors, [], `${b.name} got errors: ${b.errors}`);
+  assert.ok(refusedNext.has(code), 'a player who isn’t the next dealer was refused Deal now');
   console.log(`ok  ${label}: ${names.length} players, 17 hands, ${rec.hands.filter(h => h.jokerNT).length} joker turn-ups, rejoin worked, code ${code}`);
   bots.forEach(b => b.close());
 }

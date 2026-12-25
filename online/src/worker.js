@@ -8,7 +8,7 @@
 // each player only viewFor(game, seat). Players have no accounts: a random token, kept on their
 // phone, is their seat. The same token rejoins the same seat after a dropped connection.
 import {DurableObject} from 'cloudflare:workers';
-import {createGame, apply, viewFor, toScorerGame} from '../../lib/rules.js';
+import {createGame, apply, viewFor, toScorerGame, dealerFor} from '../../lib/rules.js';
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ';   // no I, L or O, so codes read clearly aloud
 const MAX_PLAYERS = 7;                          // 7 x 7 cards + 1 turned up = 50 of 54
@@ -242,8 +242,10 @@ export class Room extends DurableObject {
         if (r.game.phase === 'handDone') r.nextHandAt = Date.now() + NEXT_HAND_MS;
         return;
       }
-      case 'next': {   // anyone can skip the wait between hands
+      case 'next': {   // the next dealer can skip the wait between hands (anyone, after the last hand)
         if (r.phase !== 'playing' || !r.game || r.game.phase !== 'handDone') return 'The hand isn’t finished.';
+        const g = r.game, last = g.hand === g.schedule.length - 1;
+        if (!last && seat !== dealerFor(g.firstDealer, g.hand + 1, g.players.length)) return 'The next dealer deals the next hand.';
         this.nextHand();
         return;
       }
