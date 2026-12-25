@@ -206,7 +206,7 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 import {SUIT_NAMES, isJoker, suitOf, rankOf, forbiddenBid, handPoints, ledSuit, bidOrder, dealerFor} from '/lib/rules.js';
 
 /* ---------- setup ---------- */
-const PAGE_VERSION = '2026.12.25b';
+const PAGE_VERSION = '2026.12.25c';
 const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const SERVER = LOCAL ? 'http://localhost:8787' : 'https://oh-hell-online.ohhellscore.workers.dev';
 const WS_SERVER = SERVER.replace(/^http/, 'ws');
@@ -343,6 +343,9 @@ function onMessage(m) {
     lastTurnKey = key;
     document.title = mine ? '● Your turn · Oh Hell' : 'Play Oh Hell online';
     render();
+    // Phones on a video call can keep this page in view all game, so also look for a newer version
+    // in the pause after each hand and in the lobby.
+    if (!v || v.phase === 'handDone' || v.phase === 'gameOver') checkForUpdate();
   } else if (m.t === 'error') {
     S.waiting = false; render();
     if (!S.room || S.room.you < 0) { disconnect(); delete saved.seats[S.code]; persist(); S.screen = 'join'; S.err = m.msg; loadInfo(); }
@@ -779,7 +782,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => { if (wantOpen && (!ws || ws.readyState > 1)) { retry = 0; connect(); } });
 
 // A home-screen app resumes from memory and can run an old copy for days. When the page comes back
-// into view, compare with the live page and reload if it's newer. Seats are saved, so a reload
+// into view, and between hands, compare with the live page and reload if it's newer. Seats are saved, so a reload
 // rejoins the same game. Skipped while someone is typing.
 let lastCheck = 0;
 async function checkForUpdate() {
@@ -789,7 +792,12 @@ async function checkForUpdate() {
     const html = await (await fetch('/play/index.html', {cache: 'no-store'})).text();
     const live = (html.match(/const PAGE_VERSION = '([^']+)'/) || [])[1];
     const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-    if (live && live !== PAGE_VERSION && !typing) location.reload();
+    // Reload once per new version: if the reload still brings back this copy, don't keep trying.
+    let tried = ''; try { tried = sessionStorage.getItem('ohhell-reloaded-for') || ''; } catch (e) {}
+    if (live && live !== PAGE_VERSION && live !== tried && !typing) {
+      try { sessionStorage.setItem('ohhell-reloaded-for', live); } catch (e) {}
+      location.reload();
+    }
   } catch (e) {}
 }
 

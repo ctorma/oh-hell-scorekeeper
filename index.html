@@ -1298,7 +1298,7 @@ function doRestore(text){
 
 /* ---------- feedback (own website only) ---------- */
 // Notes go to /api/feedback, which files them as cards on the Trello board.
-const APP_VERSION = '2026.12.19b';
+const APP_VERSION = '2026.12.25';
 const FB_QUEUE = 'ohhell-feedback-queue', FB_SENT = 'ohhell-feedback-sent';
 const RATINGS = [['loved', 'Loved it'], ['fine', 'It was fine'], ['problem', 'Something went wrong']];
 const feedbackOn = () => topLevel && /^https?:$/.test(location.protocol);
@@ -1464,7 +1464,11 @@ document.addEventListener('visibilitychange', async () => {
     const html = await (await fetch('/index.html', {cache: 'no-store'})).text();
     const live = (html.match(/const APP_VERSION = '([^']+)'/) || [])[1];
     const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
-    if (live && live !== APP_VERSION && !typing) location.reload();
+    let tried = ''; try { tried = sessionStorage.getItem('ohhell-reloaded-for') || ''; } catch (e) {}
+    if (live && live !== APP_VERSION && live !== tried && !typing) {
+      try { sessionStorage.setItem('ohhell-reloaded-for', live); } catch (e) {}
+      location.reload();
+    }
   } catch (e) {}
 });
 
