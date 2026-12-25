@@ -106,7 +106,7 @@ S.push({d:6.6, html:caption('Jokers','Two jokers in the deck','If both land in t
     <div class="ex" data-e="2" style="top:1060px"><div class="l"><b>No Trump hand</b><br><span style="color:var(--soft)">Highest card of the suit led. Lead it and you call the suit.</span></div><div class="p" style="background:var(--card2);color:var(--ink);font-size:34px">♠?</div></div>`,
   update(lt,r){animIn(r,lt);r.querySelectorAll('.ex').forEach(e=>{const i=+e.dataset.e;const x=win(lt,1+i*1.2,1.5+i*1.2);e.style.opacity=x;e.style.transform=`translateX(${(1-x)*-80}px)`;});}});
 // App scenes
-S.push(phoneScene({d:4.6,img:'home',k:'The app',t:'One phone for the table',b:'Start a new game or resume one. Every tap saves. Players in other cities? Play online.',
+S.push(phoneScene({d:4.6,img:'home',k:'The app',t:'One phone for the table',b:'Start a new scorecard or resume one. Every tap saves. Players in other cities? Play online.',
   hl:[hlb('home','online',2.75)]}));
 S.push(phoneScene({d:6.2,img:'setup',k:'Set up',t:'Players in seat order',b:'Type a name or tap someone from past games. Then pick who deals first.',
   taps:[tapb('setup','chip',1.4),tapb('setup','dealer',3),tapb('setup','start',4.7)]}));
