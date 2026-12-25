@@ -107,7 +107,8 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 .players{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .pl{background:rgba(255,255,255,.07);border-radius:12px;padding:6px 8px;min-width:0;display:grid;grid-template-columns:auto 1fr auto;column-gap:6px;align-items:center;border:2px solid transparent}
 .pl .n{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl .tot{font-family:var(--f-display);font-weight:800;font-size:20px;grid-row:span 2}
+.pl .tot{font-family:var(--f-display);font-weight:800;font-size:20px;grid-row:span 2;display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.pl .tot small{font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--on-felt-soft);margin-top:3px}
 .pl .bt{grid-column:2;font-size:14px;color:var(--on-felt-soft);white-space:nowrap}
 .pl .bt b{color:var(--on-felt)}
 .pl.turn{border-color:var(--brass);background:rgba(239,192,84,.16)}
@@ -205,7 +206,7 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-family:var(--f-disp
 import {SUIT_NAMES, isJoker, suitOf, rankOf, forbiddenBid, handPoints, ledSuit, bidOrder} from '/lib/rules.js';
 
 /* ---------- setup ---------- */
-const PAGE_VERSION = '2026.12.19b';
+const PAGE_VERSION = '2026.12.25';
 const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 const SERVER = LOCAL ? 'http://localhost:8787' : 'https://oh-hell-online.ohhellscore.workers.dev';
 const WS_SERVER = SERVER.replace(/^http/, 'ws');
@@ -502,7 +503,7 @@ function playersGrid(v) {
     return `<div class="pl ${v.turn === i ? 'turn' : ''} ${i === me() ? 'me' : ''}">
       <span class="dot ${p.online ? 'on' : ''}"></span>
       <span class="n">${esc(v.players[i].name)}${i === v.dealer ? '<span class="tag">D</span>' : ''}</span>
-      <span class="tot" aria-label="${t[i]} points">${t[i]}</span>
+      <span class="tot" aria-label="${plural(t[i], 'point')}">${t[i]}<small>${Math.abs(t[i]) === 1 ? 'pt' : 'pts'}</small></span>
       <span class="bt">${bt}</span>
       ${other && other.length ? `<span class="bc">${other.map(c => card(c, {cls: 'sm'})).join('')} their card</span>` : ''}
     </div>`;
